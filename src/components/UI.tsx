@@ -10,7 +10,6 @@ export function Logo({ compact = false }: { compact?: boolean }) {
       {!compact && (
         <span className="logo__word">
           <strong>LJ Store</strong>
-          <small>Digital Goods · Gaming Gear</small>
         </span>
       )}
     </Link>
