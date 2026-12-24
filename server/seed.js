@@ -61,7 +61,7 @@ const PRODUCTS = [
     priceCents: 9000,
     compareAtCents: null,
     sku: 'LJ-KB-APEXMINI',
-    stock: 1,
+    stock: 10,
     image: '/images/products/keyboard-nebula.svg',
     badge: 'Gebraucht',
     rating: 4.8,
