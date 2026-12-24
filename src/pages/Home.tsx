@@ -6,7 +6,6 @@ import {
   BadgeCheck,
   ChevronRight,
   Clock,
-  Headphones,
   QrCode,
   ShieldCheck,
   Smartphone,
@@ -182,38 +181,6 @@ export function HomePage() {
               ))}
             </div>
           )}
-        </div>
-      </section>
-
-      {/* Value split */}
-      <section className="section">
-        <div className="container value-split">
-          <div className="value-panel value-panel--digital">
-            <div className="value-panel__glow" />
-            <span className="eyebrow"><Zap size={13} /> Digital</span>
-            <h3>Codes, die keine Wartezeit kennen.</h3>
-            <p>Streaming, Gaming-Abos und Produktivität – als offizielle Geschenk- oder Lizenzcodes. Kein Versand, kein Account-Sharing, keine versteckten Bedingungen.</p>
-            <ul className="check-list">
-              <li><BadgeCheck size={17} /> Automatische Freischaltung nach Zahlungsbestätigung</li>
-              <li><BadgeCheck size={17} /> Jederzeit im Kundenkonto abrufbar</li>
-              <li><BadgeCheck size={17} /> Eindeutige Codes – jeder Code nur einmal verwendbar</li>
-            </ul>
-            <Link to="/shop?type=digital" className="btn btn--light">Digitale Produkte ansehen <ArrowRight size={16} /></Link>
-            <div className="value-panel__art"><img src="/images/products/gamepass-card.svg" alt="" loading="lazy" /></div>
-          </div>
-          <div className="value-panel value-panel--physical">
-            <div className="value-panel__glow" />
-            <span className="eyebrow"><Headphones size={13} /> Physical</span>
-            <h3>Peripherie, die man spürt.</h3>
-            <p>Mechanische Keyboards, präzise Mäuse, Deskments und Audio – ausgewählt für Performance, Langlebigkeit und ein Setup, das aussieht wie deins.</p>
-            <ul className="check-list">
-              <li><BadgeCheck size={17} /> Live-Bestandsanzeige & Varianten mit eigenen Preisen</li>
-              <li><BadgeCheck size={17} /> Versand mit Tracking, kostenlos ab 50 €</li>
-              <li><BadgeCheck size={17} /> Versandbestätigung automatisch per E-Mail</li>
-            </ul>
-            <Link to="/shop?type=physical" className="btn btn--light">Gaming Gear entdecken <ArrowRight size={16} /></Link>
-            <div className="value-panel__art"><img src="/images/products/keyboard-aurora.svg" alt="" loading="lazy" /></div>
-          </div>
         </div>
       </section>
 

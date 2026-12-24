@@ -610,108 +610,6 @@
   box-shadow: none;
 }
 
-/* Value split panels */
-.value-split {
-  display: grid;
-  grid-template-columns: repeat(2, minmax(0, 1fr));
-  gap: 22px;
-}
-
-.value-panel {
-  position: relative;
-  display: flex;
-  flex-direction: column;
-  align-items: flex-start;
-  min-height: 480px;
-  padding: 36px 34px 38px;
-  border-radius: 28px;
-  border: 1px solid var(--border);
-  overflow: hidden;
-  isolation: isolate;
-}
-
-.value-panel--digital {
-  background: linear-gradient(150deg, #0f1b33 0%, #0c1424 48%, #0a0f1a 100%);
-  border-color: rgba(96, 165, 250, 0.18);
-}
-
-.value-panel--physical {
-  background: linear-gradient(150deg, #0e1c1c 0%, #0c141b 48%, #0a0f16 100%);
-  border-color: rgba(45, 212, 191, 0.16);
-}
-
-.value-panel__glow {
-  position: absolute;
-  top: -130px;
-  right: -90px;
-  z-index: -1;
-  width: 380px;
-  height: 380px;
-  border-radius: 50%;
-  filter: blur(80px);
-  opacity: 0.5;
-  pointer-events: none;
-}
-
-.value-panel--digital .value-panel__glow {
-  background: #2563eb;
-}
-
-.value-panel--physical .value-panel__glow {
-  background: #0d9488;
-}
-
-.value-panel > *:not(.value-panel__glow):not(.value-panel__art) {
-  position: relative;
-  z-index: 1;
-}
-
-.value-panel h3 {
-  max-width: 370px;
-  margin: 12px 0;
-  font-size: clamp(1.6rem, 2.6vw, 2.15rem);
-  letter-spacing: -0.025em;
-}
-
-.value-panel p {
-  max-width: 430px;
-  margin-bottom: 20px;
-  font-size: 14.5px;
-  line-height: 1.72;
-  color: #b6c2d6;
-}
-
-.value-panel .check-list {
-  margin-bottom: 26px;
-  max-width: 400px;
-}
-
-.value-panel .btn {
-  margin-top: auto;
-}
-
-.value-panel__art {
-  position: absolute;
-  right: -30px;
-  bottom: -22px;
-  z-index: 0;
-  width: 250px;
-  opacity: 0.9;
-  pointer-events: none;
-}
-
-.value-panel__art img {
-  width: 100%;
-  height: auto;
-  transform: rotate(-8deg);
-  filter: drop-shadow(0 26px 40px rgba(0, 0, 0, 0.55));
-  transition: transform 0.5s var(--ease);
-}
-
-.value-panel:hover .value-panel__art img {
-  transform: rotate(-4deg) translateY(-6px);
-}
-
 /* Check lists */
 .check-list {
   display: flex;
@@ -736,10 +634,6 @@
 
 .check-list--dark li {
   color: #b9c4d4;
-}
-
-.value-panel--physical .check-list li svg {
-  color: #5eead4;
 }
 
 /* Steps */
@@ -1127,14 +1021,6 @@
     min-height: 380px;
   }
 
-  .value-split {
-    grid-template-columns: 1fr;
-  }
-
-  .value-panel {
-    min-height: 440px;
-  }
-
   .payment-banner {
     grid-template-columns: 1fr;
     gap: 28px;
@@ -1179,11 +1065,6 @@
   .payment-banner {
     padding: 26px 22px;
     border-radius: 24px;
-  }
-
-  .value-panel {
-    padding: 28px 24px 30px;
-    min-height: 420px;
   }
 }
 
@@ -1296,26 +1177,6 @@
   .step-card {
     min-height: 0;
     padding: 22px;
-  }
-
-  .value-panel {
-    min-height: 0;
-    padding: 26px 22px 28px;
-  }
-
-  .value-panel__art {
-    width: 180px;
-    right: -40px;
-    bottom: -26px;
-    opacity: 0.55;
-  }
-
-  .value-panel p {
-    max-width: 100%;
-  }
-
-  .value-panel .check-list {
-    margin-bottom: 22px;
   }
 
   .payment-banner__copy h2 {
