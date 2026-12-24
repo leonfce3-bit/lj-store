@@ -1,0 +1,33 @@
+services:
+  - type: web
+    name: lj-store
+    runtime: node
+    plan: starter
+    region: frankfurt
+    buildCommand: npm ci && npm run build
+    startCommand: npm start
+    healthCheckPath: /api/health
+    autoDeploy: true
+    envVars:
+      - key: NODE_VERSION
+        value: "24"
+      - key: NODE_ENV
+        value: production
+      - key: HOST
+        value: 0.0.0.0
+      - key: DATA_DIR
+        value: /data
+      - key: TRUST_PROXY
+        value: "true"
+      - key: COOKIE_SECURE
+        value: "true"
+      - key: PAYMENT_MODE
+        value: demo
+      - key: DEV_MAIL_LINKS
+        value: "true"
+      - key: ADMIN_PASSWORD
+        generateValue: true
+    disk:
+      name: lj-store-data
+      mountPath: /data
+      sizeGB: 1

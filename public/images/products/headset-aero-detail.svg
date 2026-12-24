@@ -1,0 +1,81 @@
+<svg xmlns="http://www.w3.org/2000/svg" width="1200" height="900" viewBox="310 370 420 380" role="img">
+  
+  <defs>
+    <radialGradient id="bg" cx="50%" cy="42%" r="78%">
+      <stop offset="0" stop-color="#17263c"/><stop offset=".48" stop-color="#0b121d"/><stop offset="1" stop-color="#05070b"/>
+    </radialGradient>
+    <radialGradient id="halo" cx="50%" cy="50%" r="50%">
+      <stop offset="0" stop-color="#3b82f6" stop-opacity=".55"/><stop offset=".5" stop-color="#3b82f6" stop-opacity=".16"/><stop offset="1" stop-color="#3b82f6" stop-opacity="0"/>
+    </radialGradient>
+    <radialGradient id="vignette" cx="50%" cy="46%" r="72%">
+      <stop offset=".55" stop-color="#000" stop-opacity="0"/><stop offset="1" stop-color="#000" stop-opacity=".62"/>
+    </radialGradient>
+    <pattern id="grid" width="60" height="60" patternUnits="userSpaceOnUse">
+      <path d="M60 0H0V60" fill="none" stroke="#ffffff" stroke-opacity=".045" stroke-width="1"/>
+    </pattern>
+    <filter id="blur32" x="-60%" y="-60%" width="220%" height="220%"><feGaussianBlur stdDeviation="32"/></filter>
+    <filter id="blur14" x="-60%" y="-60%" width="220%" height="220%"><feGaussianBlur stdDeviation="14"/></filter>
+    <filter id="blur6" x="-60%" y="-60%" width="220%" height="220%"><feGaussianBlur stdDeviation="6"/></filter>
+    <filter id="shadow" x="-30%" y="-30%" width="160%" height="180%">
+      <feDropShadow dx="0" dy="26" stdDeviation="24" flood-color="#000" flood-opacity=".6"/>
+    </filter>
+    <linearGradient id="sheen" x1="0" y1="0" x2="1" y2="1">
+      <stop offset="0" stop-color="#fff" stop-opacity=".22"/><stop offset=".35" stop-color="#fff" stop-opacity=".02"/><stop offset="1" stop-color="#fff" stop-opacity="0"/>
+    </linearGradient>
+    <linearGradient id="metal" x1="0" y1="0" x2="0" y2="1">
+      <stop offset="0" stop-color="#f4f7fb"/><stop offset=".2" stop-color="#9aa6b8"/><stop offset=".55" stop-color="#5b6677"/><stop offset=".8" stop-color="#c3ccd9"/><stop offset="1" stop-color="#6b7688"/>
+    </linearGradient>
+    <linearGradient id="darkMetal" x1="0" y1="0" x2="0" y2="1">
+      <stop offset="0" stop-color="#3c4758"/><stop offset=".3" stop-color="#19202b"/><stop offset=".72" stop-color="#0c1118"/><stop offset="1" stop-color="#2a3341"/>
+    </linearGradient>
+    <linearGradient id="whiteBody" x1="0" y1="0" x2="0" y2="1">
+      <stop offset="0" stop-color="#ffffff"/><stop offset=".5" stop-color="#e7ecf4"/><stop offset="1" stop-color="#b8c2d1"/>
+    </linearGradient>
+    <linearGradient id="accent" x1="0" y1="0" x2="1" y2="1">
+      <stop offset="0" stop-color="#3b82f6"/><stop offset="1" stop-color="#3b82f6"/>
+    </linearGradient>
+  </defs>
+  
+    <linearGradient id="bodyGrad" x1="0" y1="0" x2="1" y2="1"><stop offset="0" stop-color="#3a4658"/><stop offset=".5" stop-color="#1a212c"/><stop offset="1" stop-color="#0b0f15"/></linearGradient>
+    <linearGradient id="whiteGrad" x1="0" y1="0" x2="1" y2="1"><stop offset="0" stop-color="#ffffff"/><stop offset=".5" stop-color="#e8edf5"/><stop offset="1" stop-color="#b8c2d2"/></linearGradient>
+    <linearGradient id="bandGrad" x1="0" y1="0" x2="1" y2="0"><stop offset="0" stop-color="#202a38"/><stop offset=".5" stop-color="#3d4a5d"/><stop offset="1" stop-color="#202a38"/></linearGradient>
+    <linearGradient id="cushionGrad" x1="0" y1="0" x2="0" y2="1"><stop offset="0" stop-color="#1b222d"/><stop offset="1" stop-color="#070a0f"/></linearGradient>
+    <linearGradient id="dotGrad" x1="0" y1="0" x2="1" y2="1"><stop offset="0" stop-color="#22d3ee"/><stop offset="1" stop-color="#3b82f6"/></linearGradient>
+  <rect width="1200" height="900" fill="url(#bg)"/>
+  <rect width="1200" height="900" fill="url(#grid)" opacity=".7"/>
+  <ellipse cx="600" cy="430" rx="520" ry="350" fill="url(#halo)"/>
+  
+  <ellipse cx="600" cy="748" rx="300" ry="42" fill="#000" opacity=".6" filter="url(#blur14)"/>
+  <ellipse cx="600" cy="600" rx="280" ry="190" fill="#3b82f6" opacity=".24" filter="url(#blur32)"/>
+  <g transform="rotate(-6 600 460)">
+    <g filter="url(#shadow)">
+      <path d="M348 520 C 322 218 498 128 600 128 C 702 128 878 218 852 520" fill="none" stroke="#202a38" stroke-width="54" stroke-linecap="round"/>
+      <path d="M348 520 C 322 218 498 128 600 128 C 702 128 878 218 852 520" fill="none" stroke="url(#bandGrad)" stroke-width="34" stroke-linecap="round"/>
+      <path d="M414 346 C 448 246 528 206 600 206 C 672 206 752 246 786 346" fill="none" stroke="#0e131b" stroke-width="18" stroke-linecap="round"/>
+      <g>
+        <rect x="272" y="434" width="166" height="252" rx="76" fill="url(#bodyGrad)" stroke="#000" stroke-opacity=".3" stroke-width="3"/>
+        <rect x="290" y="458" width="130" height="204" rx="62" fill="#202a38"/>
+        <rect x="304" y="478" width="102" height="164" rx="51" fill="url(#cushionGrad)"/>
+        <ellipse cx="355" cy="560" rx="42" ry="68" fill="none" stroke="#3b82f6" stroke-width="5" opacity=".85"/>
+        <ellipse cx="355" cy="560" rx="22" ry="38" fill="none" stroke="#22d3ee" stroke-width="3" opacity=".7"/>
+        <circle cx="938" cy="560" r="98" fill="#3b82f6" opacity=".3" filter="url(#blur14)"/>
+      </g>
+      <g>
+        <rect x="762" y="434" width="166" height="252" rx="76" fill="url(#bodyGrad)" stroke="#000" stroke-opacity=".3" stroke-width="3"/>
+        <rect x="780" y="458" width="130" height="204" rx="62" fill="#202a38"/>
+        <rect x="794" y="478" width="102" height="164" rx="51" fill="url(#cushionGrad)"/>
+        <ellipse cx="845" cy="560" rx="42" ry="68" fill="none" stroke="#3b82f6" stroke-width="5" opacity=".85"/>
+        <ellipse cx="845" cy="560" rx="22" ry="38" fill="none" stroke="#22d3ee" stroke-width="3" opacity=".7"/>
+        <circle cx="845" cy="560" r="14" fill="url(#dotGrad)"/>
+      </g>
+      <path d="M850 600 C 872 650 820 684 706 668" fill="none" stroke="#202a38" stroke-width="22" stroke-linecap="round"/>
+      <path d="M850 600 C 865 642 826 674 730 668" fill="none" stroke="#3b82f6" stroke-width="4" stroke-linecap="round" opacity=".8"/>
+      <rect x="630" y="648" width="92" height="40" rx="20" fill="url(#bodyGrad)" stroke="#000" stroke-opacity=".3" stroke-width="2" transform="rotate(8 676 668)"/>
+      <path d="M100 100 H 104" stroke="#3b82f6"/>
+      <text x="600" y="264" text-anchor="middle" font-family="'Space Grotesk',Arial,sans-serif" font-size="17" font-weight="700" fill="#93a7c4" letter-spacing="5">AERO WIRELESS PRO</text>
+      <rect x="490" y="300" width="220" height="16" rx="8" fill="#3b82f6" opacity=".85"/>
+    </g>
+  </g>
+  <g opacity=".8"><circle cx="170" cy="330" r="3.5" fill="#22d3ee"/><circle cx="1040" cy="250" r="2.5" fill="#fff"/></g>
+  <rect width="1200" height="900" fill="url(#vignette)"/>
+  </svg>

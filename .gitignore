@@ -1,0 +1,26 @@
+# Dependencies
+node_modules/
+
+# Build output
+dist/
+
+# Laufzeitdaten (SQLite-Datenbank, E-Mail-Outbox, QA-Artefakte)
+data/
+*.db
+*.db-shm
+*.db-wal
+
+# Umgebungsvariablen (echte Secrets niemals einchecken)
+.env
+.env.local
+.env.*.local
+
+# Logs
+*.log
+npm-debug.log*
+
+# Editor / OS
+.vscode/
+.idea/
+.DS_Store
+Thumbs.db

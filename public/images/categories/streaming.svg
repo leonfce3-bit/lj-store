@@ -1,0 +1,75 @@
+<svg xmlns="http://www.w3.org/2000/svg" width="1200" height="900" viewBox="0 0 1200 900">
+  
+  <defs>
+    <radialGradient id="bg" cx="50%" cy="42%" r="78%">
+      <stop offset="0" stop-color="#17263c"/><stop offset=".48" stop-color="#0b121d"/><stop offset="1" stop-color="#05070b"/>
+    </radialGradient>
+    <radialGradient id="halo" cx="50%" cy="50%" r="50%">
+      <stop offset="0" stop-color="#3b82f6" stop-opacity=".55"/><stop offset=".5" stop-color="#3b82f6" stop-opacity=".16"/><stop offset="1" stop-color="#3b82f6" stop-opacity="0"/>
+    </radialGradient>
+    <radialGradient id="vignette" cx="50%" cy="46%" r="72%">
+      <stop offset=".55" stop-color="#000" stop-opacity="0"/><stop offset="1" stop-color="#000" stop-opacity=".62"/>
+    </radialGradient>
+    <pattern id="grid" width="60" height="60" patternUnits="userSpaceOnUse">
+      <path d="M60 0H0V60" fill="none" stroke="#ffffff" stroke-opacity=".045" stroke-width="1"/>
+    </pattern>
+    <filter id="blur32" x="-60%" y="-60%" width="220%" height="220%"><feGaussianBlur stdDeviation="32"/></filter>
+    <filter id="blur14" x="-60%" y="-60%" width="220%" height="220%"><feGaussianBlur stdDeviation="14"/></filter>
+    <filter id="blur6" x="-60%" y="-60%" width="220%" height="220%"><feGaussianBlur stdDeviation="6"/></filter>
+    <filter id="shadow" x="-30%" y="-30%" width="160%" height="180%">
+      <feDropShadow dx="0" dy="26" stdDeviation="24" flood-color="#000" flood-opacity=".6"/>
+    </filter>
+    <linearGradient id="sheen" x1="0" y1="0" x2="1" y2="1">
+      <stop offset="0" stop-color="#fff" stop-opacity=".22"/><stop offset=".35" stop-color="#fff" stop-opacity=".02"/><stop offset="1" stop-color="#fff" stop-opacity="0"/>
+    </linearGradient>
+    <linearGradient id="metal" x1="0" y1="0" x2="0" y2="1">
+      <stop offset="0" stop-color="#f4f7fb"/><stop offset=".2" stop-color="#9aa6b8"/><stop offset=".55" stop-color="#5b6677"/><stop offset=".8" stop-color="#c3ccd9"/><stop offset="1" stop-color="#6b7688"/>
+    </linearGradient>
+    <linearGradient id="darkMetal" x1="0" y1="0" x2="0" y2="1">
+      <stop offset="0" stop-color="#3c4758"/><stop offset=".3" stop-color="#19202b"/><stop offset=".72" stop-color="#0c1118"/><stop offset="1" stop-color="#2a3341"/>
+    </linearGradient>
+    <linearGradient id="whiteBody" x1="0" y1="0" x2="0" y2="1">
+      <stop offset="0" stop-color="#ffffff"/><stop offset=".5" stop-color="#e7ecf4"/><stop offset="1" stop-color="#b8c2d1"/>
+    </linearGradient>
+    <linearGradient id="accent" x1="0" y1="0" x2="1" y2="1">
+      <stop offset="0" stop-color="#4f8cff"/><stop offset="1" stop-color="#3b82f6"/>
+    </linearGradient>
+  </defs>
+  <defs>
+    <linearGradient id="g1" x1="0" y1="0" x2="1" y2="1"><stop offset="0" stop-color="#e50914"/><stop offset="1" stop-color="#3d0509"/></linearGradient>
+    <linearGradient id="g2" x1="0" y1="0" x2="1" y2="1"><stop offset="0" stop-color="#1ed760"/><stop offset="1" stop-color="#075e2c"/></linearGradient>
+    <linearGradient id="g3" x1="0" y1="0" x2="1" y2="1"><stop offset="0" stop-color="#0b5fd6"/><stop offset="1" stop-color="#04173d"/></linearGradient>
+  </defs>
+  <rect width="1200" height="900" fill="url(#bg)"/><rect width="1200" height="900" fill="url(#grid)" opacity=".6"/>
+  
+  <ellipse cx="600" cy="470" rx="540" ry="380" fill="#3b82f6" opacity=".22" filter="url(#blur32)"/>
+  <g transform="translate(0 -30)">
+    <g transform="translate(290 470) rotate(-20) translate(-560 -450)" filter="url(#shadow)">
+      <rect x="330" y="240" width="640" height="410" rx="34" fill="url(#g1)"/>
+      <rect x="330" y="240" width="640" height="410" rx="34" fill="url(#sheen)"/>
+      <circle cx="870" cy="310" r="150" fill="none" stroke="#fff" stroke-opacity=".14" stroke-width="3"/>
+      <circle cx="870" cy="310" r="96" fill="none" stroke="#fff" stroke-opacity=".12" stroke-width="3"/>
+      <text x="390" y="380" font-family="'Space Grotesk',Arial,sans-serif" font-size="58" font-weight="700" fill="#fff">NETFLIX</text>
+      <text x="392" y="420" font-family="Inter,Arial,sans-serif" font-size="15" font-weight="600" fill="#fff" fill-opacity=".7" letter-spacing="4">GESCHENKKARTE</text>
+      <rect x="392" y="520" width="70" height="54" rx="10" fill="url(#metal)"/>
+      <text x="392" y="620" font-family="'Space Grotesk',Arial,sans-serif" font-size="24" font-weight="600" fill="#fff">Digitaler Code</text>
+    </g>
+    <g transform="translate(620 430) rotate(6) translate(-500 -400)" filter="url(#shadow)">
+      <rect x="220" y="200" width="600" height="390" rx="34" fill="url(#g2)"/>
+      <rect x="220" y="200" width="600" height="390" rx="34" fill="url(#sheen)"/>
+      <path d="M220 520 C 340 380 460 600 580 440 S 760 380 840 460 V 590 H 220 Z" fill="#fff" fill-opacity=".08"/>
+      <g transform="translate(292 272)"><circle r="58" fill="#fff" fill-opacity=".16"/><path d="M-17 -26 L 26 0 L -17 26 Z" fill="#fff"/></g>
+      <text x="372" y="296" font-family="'Space Grotesk',Arial,sans-serif" font-size="50" font-weight="700" fill="#fff">Spotify</text>
+      <text x="294" y="530" font-family="Space Grotesk,Arial,sans-serif" font-size="24" font-weight="600" fill="#fff">Premium · 3 Monate</text>
+    </g>
+    <g transform="translate(940 770) rotate(-5) translate(-500 -400)" filter="url(#shadow)">
+      <rect x="160" y="250" width="640" height="400" rx="34" fill="url(#g3)"/>
+      <rect x="160" y="250" width="640" height="400" rx="34" fill="url(#sheen)"/>
+      <circle cx="700" cy="350" r="160" fill="none" stroke="#fff" stroke-opacity=".14" stroke-width="3"/>
+      <path d="M250 400 L 310 360 L 370 400 L 310 440 Z" fill="none" stroke="#fff" stroke-width="9" stroke-linejoin="round"/>
+      <text x="400" y="422" font-family="'Space Grotesk',Arial,sans-serif" font-size="48" font-weight="700" fill="#fff">PlayStation</text>
+      <text x="252" y="570" font-family="Space Grotesk,Arial,sans-serif" font-size="24" font-weight="600" fill="#fff">Plus Extra</text>
+    </g>
+  </g>
+  <rect width="1200" height="900" fill="url(#vignette)"/>
+  </svg>
