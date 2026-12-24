@@ -1,7 +1,6 @@
 import { useEffect, useRef, useState, type FormEvent } from 'react';
 import { Link, NavLink, useLocation, useNavigate } from 'react-router-dom';
 import {
-  ChevronDown,
   ChevronRight,
   LayoutDashboard,
   LogOut,
@@ -9,7 +8,6 @@ import {
   Minus,
   Plus,
   Search,
-  ShieldCheck,
   ShoppingBag,
   Trash2,
   User as UserIcon,
@@ -25,21 +23,18 @@ import { CoinBadge, Logo } from './UI';
 export function Header() {
   const { user, logout } = useAuth();
   const { count, openCart } = useCart();
-  const { categories, config } = useConfig();
+  const { categories } = useConfig();
   const { toast } = useToast();
   const navigate = useNavigate();
   const location = useLocation();
   const [mobileOpen, setMobileOpen] = useState(false);
-  const [catOpen, setCatOpen] = useState(false);
   const [userOpen, setUserOpen] = useState(false);
   const [query, setQuery] = useState('');
   const [scrolled, setScrolled] = useState(false);
-  const catRef = useRef<HTMLDivElement>(null);
   const userRef = useRef<HTMLDivElement>(null);
 
   useEffect(() => {
     setMobileOpen(false);
-    setCatOpen(false);
     setUserOpen(false);
   }, [location.pathname, location.search]);
 
@@ -52,7 +47,6 @@ export function Header() {
 
   useEffect(() => {
     const onClick = (e: MouseEvent) => {
-      if (catRef.current && !catRef.current.contains(e.target as Node)) setCatOpen(false);
       if (userRef.current && !userRef.current.contains(e.target as Node)) setUserOpen(false);
     };
     document.addEventListener('mousedown', onClick);
@@ -79,12 +73,6 @@ export function Header() {
 
   return (
     <>
-      <div className="announce">
-        <div className="container announce__inner">
-          <span><ShieldCheck size={14} /> Sicher bezahlen mit Bitcoin, Litecoin & USDT</span>
-          <span className="announce__right">Kostenloser Versand ab {formatEUR(config?.freeShippingThresholdCents ?? 5000)} · Digitale Codes sofort nach Zahlungseingang</span>
-        </div>
-      </div>
       <header className={`site-header ${scrolled ? 'is-scrolled' : ''}`}>
         <div className="container site-header__inner">
           <Logo />
@@ -92,31 +80,6 @@ export function Header() {
           <nav className="main-nav" aria-label="Hauptnavigation">
             <NavLink to="/" end className={({ isActive }) => (isActive ? 'active' : '')}>Start</NavLink>
             <NavLink to="/shop" end className={({ isActive }) => (isActive ? 'active' : '')}>Shop</NavLink>
-            <div className="nav-dropdown" ref={catRef}>
-              <button type="button" className={catOpen ? 'active' : ''} onClick={() => setCatOpen((v) => !v)} aria-expanded={catOpen}>
-                Kategorien <ChevronDown size={15} className={catOpen ? 'rot' : ''} />
-              </button>
-              {catOpen && (
-                <div className="nav-dropdown__panel">
-                  {categories.map((cat) => (
-                    <div key={cat.id} className="nav-dropdown__group">
-                      <Link to={`/shop?category=${cat.slug}`} className="nav-dropdown__head">
-                        <span>{cat.name}</span>
-                        <small>{cat.productCount} Produkte</small>
-                      </Link>
-                      {cat.subcategories.map((sub) => (
-                        <Link key={sub.id} to={`/shop?category=${cat.slug}&subcategory=${sub.slug}`} className="nav-dropdown__item">
-                          {sub.name} <ChevronRight size={13} />
-                        </Link>
-                      ))}
-                    </div>
-                  ))}
-                  <Link to="/shop" className="nav-dropdown__all">Alle Produkte ansehen <ChevronRight size={14} /></Link>
-                </div>
-              )}
-            </div>
-            <NavLink to="/shop?type=digital" className={({ isActive }) => (isActive ? 'active' : '')}>Digital</NavLink>
-            <NavLink to="/shop?type=physical" className={({ isActive }) => (isActive ? 'active' : '')}>Gaming Gear</NavLink>
           </nav>
 
           <form className="header-search" onSubmit={submitSearch} role="search">

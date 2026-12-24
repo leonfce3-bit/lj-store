@@ -7,7 +7,6 @@ import {
   ChevronRight,
   Clock,
   Headphones,
-  KeyRound,
   QrCode,
   ShieldCheck,
   Smartphone,
@@ -110,10 +109,6 @@ export function HomePage() {
               </div>
               <div className="hero-stage__tile hero-stage__tile--mouse">
                 <img src="/images/products/mouse-phantom.svg" alt="" />
-              </div>
-              <div className="hero-chip hero-chip--one">
-                <span className="hero-chip__icon"><KeyRound size={17} /></span>
-                <div><strong>Code freigeschaltet</strong><small>nach Zahlungsbestätigung</small></div>
               </div>
               <div className="hero-chip hero-chip--two">
                 <span className="hero-chip__icon hero-chip__icon--green"><ShieldCheck size={17} /></span>
