@@ -150,36 +150,15 @@ async function buildDemoPayment(order, currency, sessionId) {
 
 const CARD_PROVIDERS = new Set(['stripe', 'demo-card']);
 
-async function createStripePayment(order, sessionId, token) {
-  const missing = [];
-  if (!config.stripe.secretKey) missing.push('STRIPE_SECRET_KEY');
-  if (!config.stripe.webhookSecret) missing.push('STRIPE_WEBHOOK_SECRET');
-  if (!config.appUrl) missing.push('APP_URL');
-  if (missing.length) throw new Error(`Live-Kartenzahlungen sind nicht vollständig konfiguriert (${missing.join(', ')})`);
-
-  const returnUrl = `${config.appUrl}/pay/${sessionId}?token=${encodeURIComponent(token)}`;
-  const params = new URLSearchParams();
-  params.set('mode', 'payment');
-  params.set('success_url', returnUrl);
-  params.set('cancel_url', returnUrl);
-  params.set('customer_email', order.email);
-  params.set('client_reference_id', order.order_number);
-  params.set('metadata[payment_session_id]', sessionId);
-  params.set('metadata[order_number]', order.order_number);
-  params.set('line_items[0][quantity]', '1');
-  params.set('line_items[0][price_data][currency]', 'eur');
-  params.set('line_items[0][price_data][unit_amount]', String(Number(order.total_cents)));
-  params.set('line_items[0][price_data][product_data][name]', `LJ Store Bestellung ${order.order_number}`);
-
-  const res = await fetch(`${config.stripe.apiBase}/checkout/sessions`, {
-    method: 'POST',
+async function stripeRequest(path, options = {}) {
+  const res = await fetch(`${config.stripe.apiBase}${path}`, {
+    ...options,
     headers: {
       authorization: `Bearer ${config.stripe.secretKey}`,
-      'content-type': 'application/x-www-form-urlencoded',
       accept: 'application/json',
-      'idempotency-key': `lj-${sessionId}`,
+      ...(options.body ? { 'content-type': 'application/x-www-form-urlencoded' } : {}),
+      ...(options.headers || {}),
     },
-    body: params.toString(),
     signal: AbortSignal.timeout(15_000),
   });
   let data = null;
@@ -192,7 +171,31 @@ async function createStripePayment(order, sessionId, token) {
     const msg = data?.error?.message || data?.message || `HTTP ${res.status}`;
     throw new Error(`Stripe: ${msg}`);
   }
-  if (!data?.id || !data?.url) throw new Error('Stripe hat keine gültige Checkout-URL zurückgegeben.');
+  return data;
+}
+
+async function createStripePayment(order, sessionId) {
+  const missing = [];
+  if (!config.stripe.publishableKey) missing.push('STRIPE_PUBLISHABLE_KEY');
+  if (!config.stripe.secretKey) missing.push('STRIPE_SECRET_KEY');
+  if (!config.stripe.webhookSecret) missing.push('STRIPE_WEBHOOK_SECRET');
+  if (missing.length) throw new Error(`Live-Kartenzahlungen sind nicht vollständig konfiguriert (${missing.join(', ')})`);
+
+  const params = new URLSearchParams();
+  params.set('amount', String(Number(order.total_cents)));
+  params.set('currency', 'eur');
+  params.set('receipt_email', order.email);
+  params.set('description', `LJ Store Bestellung ${order.order_number}`);
+  params.set('metadata[payment_session_id]', sessionId);
+  params.set('metadata[order_number]', order.order_number);
+  params.set('automatic_payment_methods[enabled]', 'true');
+
+  const data = await stripeRequest('/payment_intents', {
+    method: 'POST',
+    headers: { 'idempotency-key': `lj-${sessionId}` },
+    body: params.toString(),
+  });
+  if (!data?.id || !data?.client_secret) throw new Error('Stripe hat keine gültige Zahlungsabsicht zurückgegeben.');
   return {
     provider: 'stripe',
     providerPaymentId: String(data.id),
@@ -201,7 +204,7 @@ async function createStripePayment(order, sessionId, token) {
     rateEur: '1',
     confirmationsRequired: 1,
     network: 'Visa, Mastercard, American Express',
-    payload: { checkoutUrl: String(data.url), stripeSessionId: String(data.id) },
+    payload: { clientSecret: String(data.client_secret), paymentIntentId: String(data.id) },
   };
 }
 
@@ -343,7 +346,10 @@ export function getPublicSession(sessionOrId) {
     currencyName: isCard ? 'Kreditkarte' : meta.name,
     network: isCard ? session.network || 'Visa, Mastercard, American Express' : meta.network,
     networkShort: isCard ? 'CARD' : meta.networkShort,
-    checkoutUrl: isCard && session.provider === 'stripe' && !paid ? payload.checkoutUrl || null : null,
+    cardClientSecret:
+      isCard && session.provider === 'stripe' && ['awaiting_payment', 'confirming'].includes(session.status)
+        ? payload.clientSecret || null
+        : null,
     payAddress: session.pay_address,
     payAmount: session.pay_amount,
     rateEur: Number(session.rate_eur || 0),
@@ -848,6 +854,9 @@ export async function handleStripeWebhook(rawBody, signatureHeader) {
   }
   const eventType = String(event?.type || '');
   const handled = [
+    'payment_intent.succeeded',
+    'payment_intent.payment_failed',
+    'payment_intent.canceled',
     'checkout.session.completed',
     'checkout.session.async_payment_succeeded',
     'checkout.session.async_payment_failed',
@@ -856,37 +865,94 @@ export async function handleStripeWebhook(rawBody, signatureHeader) {
   if (!handled.includes(eventType)) return { received: true, ignored: true, reason: 'unhandled_event' };
 
   const obj = event?.data?.object || {};
+  const isPaymentIntent = String(obj?.object || '') === 'payment_intent';
   const sessionId = String(obj?.metadata?.payment_session_id || '');
   if (!sessionId) return { received: true, ignored: true, reason: 'missing_session' };
   const session = get("SELECT * FROM payment_sessions WHERE provider = 'stripe' AND id = ?", [sessionId]);
   if (!session) return { received: true, ignored: true, reason: 'unknown_session' };
   if (String(obj.id || '') !== String(session.provider_payment_id || '')) {
-    throw new HttpError(400, 'Checkout-Session passt nicht zur Zahlungssitzung.', 'MISMATCH_SESSION');
-  }
-  const reportedCents = Number(obj.amount_total);
-  if (Number.isFinite(reportedCents) && Math.abs(reportedCents - Number(session.fiat_amount_cents)) > 0) {
-    throw new HttpError(400, 'Betrag passt nicht zur Zahlungssitzung.', 'MISMATCH_AMOUNT');
+    throw new HttpError(400, 'Stripe-Objekt passt nicht zur Zahlungssitzung.', 'MISMATCH_SESSION');
   }
 
   let target = null;
-  if (eventType === 'checkout.session.completed' || eventType === 'checkout.session.async_payment_succeeded') {
-    if (String(obj.payment_status || '') !== 'paid') return { received: true, ignored: true, reason: 'not_paid' };
-    target = 'paid';
-  } else if (eventType === 'checkout.session.async_payment_failed') {
-    target = 'failed';
-  } else if (eventType === 'checkout.session.expired') {
-    target = 'expired';
+  let reportedCents = NaN;
+  let txHash = '';
+  if (isPaymentIntent) {
+    reportedCents = Number(obj.amount ?? obj.amount_received);
+    txHash = typeof obj.latest_charge === 'string' ? obj.latest_charge : '';
+    if (eventType === 'payment_intent.succeeded') {
+      if (String(obj.status || '') !== 'succeeded') return { received: true, ignored: true, reason: 'not_paid' };
+      target = 'paid';
+    } else if (eventType === 'payment_intent.payment_failed') {
+      target = 'failed';
+    } else if (eventType === 'payment_intent.canceled') {
+      target = 'expired';
+    } else {
+      return { received: true, ignored: true, reason: 'unhandled_event' };
+    }
+  } else {
+    reportedCents = Number(obj.amount_total);
+    txHash = typeof obj.payment_intent === 'string' ? obj.payment_intent : '';
+    if (eventType === 'checkout.session.completed' || eventType === 'checkout.session.async_payment_succeeded') {
+      if (String(obj.payment_status || '') !== 'paid') return { received: true, ignored: true, reason: 'not_paid' };
+      target = 'paid';
+    } else if (eventType === 'checkout.session.async_payment_failed') {
+      target = 'failed';
+    } else if (eventType === 'checkout.session.expired') {
+      target = 'expired';
+    }
+  }
+
+  if (Number.isFinite(reportedCents) && Math.abs(reportedCents - Number(session.fiat_amount_cents)) > 0) {
+    throw new HttpError(400, 'Betrag passt nicht zur Zahlungssitzung.', 'MISMATCH_AMOUNT');
   }
 
   const result = await processPaymentUpdate(session.id, {
     status: target,
     confirmations: target === 'paid' ? 1 : 0,
-    txHash: typeof obj.payment_intent === 'string' ? obj.payment_intent : '',
+    txHash,
     eventId: `stripe_${event.id || sha256(raw)}`,
     eventType: `stripe.${eventType}`,
     payload: event,
   });
   return { received: true, ...result };
+}
+
+/**
+ * Server-side status check for a Stripe card payment (fallback when the webhook is delayed).
+ * The card data never reaches this server; Stripe only tells us whether the payment succeeded.
+ */
+export async function syncStripeCardPayment(sessionId, token) {
+  const session = authorizePaymentSession(sessionId, token);
+  if (!session) throw new HttpError(404, 'Payment-Session nicht gefunden.', 'SESSION_NOT_FOUND');
+  if (session.provider !== 'stripe') throw new HttpError(400, 'Diese Sitzung ist keine Kartenzahlung.', 'NOT_CARD');
+  if (session.status === 'paid') return getPublicSession(session);
+  if (!config.stripe.secretKey) throw new HttpError(503, 'Kartenzahlung ist nicht konfiguriert.', 'NOT_CONFIGURED');
+  const intent = await stripeRequest(`/payment_intents/${encodeURIComponent(session.provider_payment_id)}`, { method: 'GET' });
+  if (!intent?.id || String(intent.id) !== String(session.provider_payment_id)) {
+    throw new HttpError(502, 'Stripe hat eine ungültige Antwort geliefert.', 'PAYMENT_PROVIDER_ERROR');
+  }
+  if (intent.status === 'succeeded') {
+    if (Number(intent.amount_received) !== Number(session.fiat_amount_cents)) {
+      throw new HttpError(409, 'Der bezahlte Betrag passt nicht zur Bestellung.', 'MISMATCH_AMOUNT');
+    }
+    await processPaymentUpdate(session.id, {
+      status: 'paid',
+      confirmations: 1,
+      txHash: typeof intent.latest_charge === 'string' ? intent.latest_charge : '',
+      eventId: `stripe_sync_${intent.id}_succeeded`,
+      eventType: 'stripe.sync.succeeded',
+      payload: { id: intent.id, status: intent.status, amount_received: intent.amount_received },
+    });
+  } else if (intent.status === 'canceled') {
+    await processPaymentUpdate(session.id, {
+      status: 'expired',
+      eventId: `stripe_sync_${intent.id}_canceled`,
+      eventType: 'stripe.sync.canceled',
+      payload: { id: intent.id, status: intent.status },
+    });
+  }
+  return getPublicSession(sessionId);
 }
 
 /** Formats a payment request for the mobile QR page. */

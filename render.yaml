@@ -27,7 +27,9 @@ services:
         value: "true"
       - key: ADMIN_PASSWORD
         generateValue: true
-      # Kreditkarte (Stripe Checkout) – Werte im Render-Dashboard eintragen
+      # Kreditkarte (Stripe) – Werte im Render-Dashboard eintragen
+      - key: STRIPE_PUBLISHABLE_KEY
+        sync: false
       - key: STRIPE_SECRET_KEY
         sync: false
       - key: STRIPE_WEBHOOK_SECRET

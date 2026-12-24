@@ -1594,3 +1594,34 @@
     padding: 18px;
   }
 }
+
+/* Kartenzahlung */
+.card-form {
+  display: grid;
+  grid-template-columns: repeat(2, minmax(0, 1fr));
+  gap: 12px;
+  margin-top: 18px;
+}
+
+.card-form__full {
+  grid-column: 1 / -1;
+}
+
+.card-element {
+  padding: 13px 14px;
+  min-height: 46px;
+  border-radius: 12px;
+  border: 1px solid var(--border);
+  background: rgba(255, 255, 255, 0.03);
+}
+
+.card-element.is-focused,
+.card-element:focus-within {
+  border-color: var(--border-accent);
+}
+
+@media (max-width: 580px) {
+  .card-form {
+    grid-template-columns: 1fr;
+  }
+}

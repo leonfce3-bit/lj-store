@@ -87,6 +87,7 @@ export const config = {
     usdtNetwork,
   },
   stripe: {
+    publishableKey: env.STRIPE_PUBLISHABLE_KEY || '',
     secretKey: env.STRIPE_SECRET_KEY || '',
     webhookSecret: env.STRIPE_WEBHOOK_SECRET || '',
     apiBase: 'https://api.stripe.com/v1',

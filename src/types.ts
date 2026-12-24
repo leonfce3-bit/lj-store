@@ -83,6 +83,7 @@ export interface StoreConfig {
   shippingCents: number;
   freeShippingThresholdCents: number;
   paymentTtlMinutes: number;
+  stripePublishableKey?: string;
   demoConfirmSeconds: number;
   demoAccounts: {
     admin: { email: string; password: string };
@@ -188,7 +189,7 @@ export interface PaymentSession {
   paidAt: string | null;
   settleAt: string | null;
   txHash: string | null;
-  checkoutUrl: string | null;
+  cardClientSecret: string | null;
   uri: string;
   items: {
     id: number;

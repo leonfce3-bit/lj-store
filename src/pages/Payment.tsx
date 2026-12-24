@@ -27,6 +27,7 @@ import {
 } from 'lucide-react';
 import { ApiError, api } from '../lib/api';
 import { FULFILLMENT_STATUS, PAYMENT_STATUS, coinGlyph, cryptoAmount, cx, formatDate, formatEUR, formatNumber } from '../lib/format';
+import { useConfig } from '../context/ConfigContext';
 import { useToast } from '../context/ToastContext';
 import type { PaymentSession } from '../types';
 import { CoinBadge, ErrorBox, Notice, PageLoader, StatusPill } from '../components/UI';
@@ -53,10 +54,20 @@ function formatCountdown(totalSeconds: number) {
   return `${String(Math.floor(s / 60)).padStart(2, '0')}:${String(s % 60).padStart(2, '0')}`;
 }
 
+function formatCardNumber(value: string) {
+  return value.replace(/\D/g, '').slice(0, 19).replace(/(\d{4})(?=\d)/g, '$1 ');
+}
+
+function formatExpiry(value: string) {
+  const digits = value.replace(/\D/g, '').slice(0, 4);
+  return digits.length > 2 ? `${digits.slice(0, 2)}/${digits.slice(2)}` : digits;
+}
+
 export function PaymentPage() {
   const { sessionId } = useParams<{ sessionId: string }>();
   const [searchParams] = useSearchParams();
   const { toast } = useToast();
+  const { config } = useConfig();
   const [token] = useState<string>(() => {
     const fromUrl = searchParams.get('token') || '';
     if (fromUrl) return fromUrl;
@@ -78,7 +89,16 @@ export function PaymentPage() {
   const [simError, setSimError] = useState<string | null>(null);
   const previousStatus = useRef<string | null>(null);
   const paidHandled = useRef(false);
-  const cardRedirected = useRef(false);
+  const [cardName, setCardName] = useState('');
+  const [cardNumber, setCardNumber] = useState('');
+  const [cardExpiry, setCardExpiry] = useState('');
+  const [cardCvc, setCardCvc] = useState('');
+  const [cardError, setCardError] = useState<string | null>(null);
+  const [cardPaying, setCardPaying] = useState(false);
+  const [stripeReady, setStripeReady] = useState(false);
+  const stripeRef = useRef<any>(null);
+  const cardElementRef = useRef<any>(null);
+  const cardMountRef = useRef<HTMLDivElement | null>(null);
 
   const fetchSession = useCallback(async (silent = false) => {
     if (!sessionId || !token) {
@@ -109,14 +129,6 @@ export function PaymentPage() {
     fetchSession();
   }, [fetchSession]);
 
-  // Live card payment: go to the Stripe-hosted checkout page once.
-  useEffect(() => {
-    if (!session || session.method !== 'card' || cardRedirected.current) return;
-    if (session.status === 'awaiting_payment' && session.checkoutUrl) {
-      cardRedirected.current = true;
-      window.location.assign(session.checkoutUrl);
-    }
-  }, [session]);
 
   // React to status changes coming from polling, WebSocket or demo simulation.
   useEffect(() => {
@@ -251,6 +263,107 @@ export function PaymentPage() {
     }
   };
 
+  const cardClientSecret = session?.provider === 'stripe' && session.status === 'awaiting_payment' ? session.cardClientSecret : null;
+  const stripePublishableKey = config?.stripePublishableKey || '';
+
+  // Live card payment: mount the Stripe Card Element (card number, expiry, CVC).
+  useEffect(() => {
+    if (!cardClientSecret || !stripePublishableKey) return;
+    const w = window as any;
+    if (typeof w.Stripe !== 'function') {
+      setCardError('Die Kartenzahlung konnte nicht geladen werden. Bitte lade die Seite neu.');
+      return;
+    }
+    const mount = cardMountRef.current;
+    if (!mount) return;
+    const stripe = w.Stripe(stripePublishableKey);
+    const elements = stripe.elements();
+    const card = elements.create('card', {
+      hidePostalCode: true,
+      style: {
+        base: { color: '#e5e7eb', fontFamily: 'Inter, system-ui, sans-serif', fontSize: '15px', '::placeholder': { color: '#6b7280' } },
+        invalid: { color: '#f87171' },
+      },
+    });
+    card.mount(mount);
+    card.on('change', (e: any) => setCardError(e.error ? e.error.message : null));
+    stripeRef.current = stripe;
+    cardElementRef.current = card;
+    setStripeReady(true);
+    return () => {
+      try {
+        card.destroy();
+      } catch {
+        /* ignore */
+      }
+      stripeRef.current = null;
+      cardElementRef.current = null;
+      setStripeReady(false);
+    };
+  }, [cardClientSecret, stripePublishableKey]);
+
+  const handleCardPay = async () => {
+    if (!session || !token) return;
+    if (!cardName.trim()) {
+      setCardError('Bitte gib den Namen auf der Karte ein.');
+      return;
+    }
+    if (session.provider !== 'stripe' || !session.cardClientSecret) return;
+    const stripe = stripeRef.current;
+    const card = cardElementRef.current;
+    if (!stripe || !card) {
+      setCardError('Die Kartenzahlung konnte nicht geladen werden. Bitte lade die Seite neu.');
+      return;
+    }
+    setCardPaying(true);
+    setCardError(null);
+    try {
+      const result = await stripe.confirmCardPayment(session.cardClientSecret, {
+        payment_method: { card, billing_details: { name: cardName.trim() } },
+      });
+      if (result.error) {
+        setCardError(result.error.message || 'Die Zahlung ist fehlgeschlagen. Bitte prüfe deine Kartendaten.');
+        return;
+      }
+      if (result.paymentIntent && ['succeeded', 'processing', 'requires_capture'].includes(result.paymentIntent.status)) {
+        try {
+          const data = await api<{ session: PaymentSession }>(`/payment-sessions/${encodeURIComponent(session.id)}/card/sync`, {
+            method: 'POST',
+            body: { token },
+          });
+          setSession(data.session);
+        } catch {
+          /* Webhook und Polling aktualisieren den Status */
+        }
+      }
+    } catch (e) {
+      setCardError((e as Error).message || 'Die Zahlung ist fehlgeschlagen. Bitte versuche es erneut.');
+    } finally {
+      setCardPaying(false);
+    }
+  };
+
+  const handleDemoCardPay = async () => {
+    if (!cardName.trim()) {
+      setCardError('Bitte gib den Namen auf der Karte ein.');
+      return;
+    }
+    if (cardNumber.replace(/\D/g, '').length < 12) {
+      setCardError('Bitte gib eine gültige Kartennummer ein.');
+      return;
+    }
+    if (!/^(0[1-9]|1[0-2])\/\d{2,4}$/.test(cardExpiry.trim())) {
+      setCardError('Bitte gib das Ablaufdatum als MM/JJ ein.');
+      return;
+    }
+    if (!/^\d{3,4}$/.test(cardCvc.trim())) {
+      setCardError('Bitte gib einen gültigen CVC ein.');
+      return;
+    }
+    setCardError(null);
+    await handleDemoConfirm();
+  };
+
   if (loading && !session) {
     return <div className="container page"><PageLoader label="Zahlungssitzung wird geladen …" /></div>;
   }
@@ -288,6 +401,7 @@ export function PaymentPage() {
   const isDigital = session.items.every((i) => i.productType === 'digital');
   const hasPhysical = !isDigital;
   const isCard = session.method === 'card';
+  const isLiveCard = isCard && session.provider === 'stripe' && Boolean(session.cardClientSecret);
 
   return (
     <div className="page payment-page">
@@ -455,8 +569,8 @@ export function PaymentPage() {
             <div className="payment-main">
               {session.isDemo && (
                 <Notice tone="info" title="Demo-Zahlungsmodus – keine echten Zahlungen">
-                  {isCard
-                    ? 'Diese Kartenzahlung wird nur simuliert. Klicke unten auf „Kartenzahlung simulieren“, um den Zahlungseingang auszulösen. Danach wird die Bestellung automatisch freigeschaltet.'
+                                    {isCard
+                    ? 'Diese Kartenzahlung wird nur simuliert – es wird nichts abgebucht. Gib keine echten Kartendaten ein, nutze z. B. 4242 4242 4242 4242, 12/30 und 123.'
                     : 'Diese Zahlungssitzung verwendet eine Demo-Adresse ohne echten Wallet-Zugriff. Klicke unten auf „Demo-Zahlung simulieren“, um den Zahlungseingang auszulösen. Danach werden Bestätigungen und die Freischaltung automatisch simuliert.'}
                 </Notice>
               )}
@@ -501,17 +615,86 @@ export function PaymentPage() {
                       </div>
                       <span>Kreditkarte · Visa, Mastercard, American Express</span>
                     </div>
-                    {session.checkoutUrl && (
-                      <div className="demo-zone">
-                        <div>
-                          <strong><CreditCard size={16} /> Kreditkarten-Zahlung</strong>
-                          <p>Gib deine Kartendaten auf der sicheren Zahlungsseite von Stripe ein. Danach kehrst du automatisch zu dieser Seite zurück.</p>
+                    <div className="card-form">
+                      <label className="field field--full card-form__full">
+                        <span>Name auf der Karte</span>
+                        <input
+                          type="text"
+                          autoComplete="cc-name"
+                          value={cardName}
+                          onChange={(e) => setCardName(e.target.value)}
+                          placeholder="Max Mustermann"
+                          disabled={cardPaying}
+                        />
+                      </label>
+                      {isLiveCard ? (
+                        <div className="field field--full card-form__full">
+                          <span>Kartennummer, Ablaufdatum (MM/JJ) und CVC</span>
+                          <div className="card-element" ref={cardMountRef} />
+                          <small className="form-hint">Die Kartendaten werden verschlüsselt direkt an Stripe übertragen und nie auf unserem Server gespeichert.</small>
                         </div>
-                        <a href={session.checkoutUrl} className="btn btn--primary btn--lg">
-                          Jetzt mit Kreditkarte bezahlen <ExternalLink size={16} />
-                        </a>
-                      </div>
-                    )}
+                      ) : (
+                        <>
+                          <label className="field field--full card-form__full">
+                            <span>Kartennummer</span>
+                            <input
+                              type="text"
+                              inputMode="numeric"
+                              autoComplete="cc-number"
+                              value={cardNumber}
+                              onChange={(e) => setCardNumber(formatCardNumber(e.target.value))}
+                              placeholder="4242 4242 4242 4242"
+                              disabled={simulating}
+                            />
+                          </label>
+                          <label className="field">
+                            <span>Ablaufdatum</span>
+                            <input
+                              type="text"
+                              inputMode="numeric"
+                              autoComplete="cc-exp"
+                              value={cardExpiry}
+                              onChange={(e) => setCardExpiry(formatExpiry(e.target.value))}
+                              placeholder="MM/JJ"
+                              disabled={simulating}
+                            />
+                          </label>
+                          <label className="field">
+                            <span>CVC</span>
+                            <input
+                              type="text"
+                              inputMode="numeric"
+                              autoComplete="cc-csc"
+                              value={cardCvc}
+                              onChange={(e) => setCardCvc(e.target.value.replace(/\D/g, '').slice(0, 4))}
+                              placeholder="123"
+                              disabled={simulating}
+                            />
+                          </label>
+                        </>
+                      )}
+                      {cardError && <div className="card-form__full"><ErrorBox message={cardError} /></div>}
+                      {isLiveCard ? (
+                        <button
+                          type="button"
+                          className="btn btn--primary btn--lg btn--block card-form__full"
+                          onClick={handleCardPay}
+                          disabled={cardPaying || !stripeReady}
+                        >
+                          {cardPaying ? <><span className="spin" /> Zahlung wird verarbeitet …</> : <><CreditCard size={18} /> Jetzt {formatEUR(session.totalCents)} bezahlen</>}
+                        </button>
+                      ) : (
+                        <button
+                          type="button"
+                          className="btn btn--primary btn--lg btn--block card-form__full"
+                          onClick={handleDemoCardPay}
+                          disabled={simulating}
+                        >
+                          {simulating ? <><span className="spin" /> Wird ausgelöst …</> : <><Zap size={18} /> Demo-Kartenzahlung · {formatEUR(session.totalCents)}</>}
+                        </button>
+                      )}
+                      {simError && <div className="card-form__full"><ErrorBox message={simError} /></div>}
+                    </div>
                   </>
                 ) : (
                   <>
@@ -563,7 +746,7 @@ export function PaymentPage() {
                   </div>
                 )}
 
-                {session.isDemo && awaiting && (
+                {session.isDemo && awaiting && !isCard && (
                   <div className="demo-zone">
                     <div>
                       <strong><Zap size={16} /> {isCard ? 'Demo-Kartenzahlung simulieren' : 'Demo-Zahlung simulieren'}</strong>

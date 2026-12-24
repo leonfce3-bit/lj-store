@@ -5,7 +5,7 @@ import { get, run, tx } from '../db.js';
 import { HttpError, asyncRoute } from '../errors.js';
 import { availableStock, parseVariants, reserveOrderStock, variantsTrackStock } from '../inventory.js';
 import { serializeOrder } from '../orders.js';
-import { createPaymentForOrder, getAuthorizedPublicSession, simulateDemoPayment } from '../payments.js';
+import { createPaymentForOrder, getAuthorizedPublicSession, simulateDemoPayment, syncStripeCardPayment } from '../payments.js';
 import { rateLimit } from '../rateLimit.js';
 import { mobileOrigin, nowIso, randomToken } from '../util.js';
 import { parse, cleanText } from '../validate.js';
@@ -228,6 +228,18 @@ checkoutRouter.post(
     const token = String(req.body?.token || req.headers['x-session-token'] || '');
     if (!token) throw new HttpError(400, 'Session-Token fehlt.', 'TOKEN_REQUIRED');
     const session = await simulateDemoPayment(req.params.id, token);
+    res.setHeader('Cache-Control', 'no-store');
+    res.json({ session });
+  }),
+);
+
+checkoutRouter.post(
+  '/payment-sessions/:id/card/sync',
+  demoLimiter,
+  asyncRoute(async (req, res) => {
+    const token = String(req.body?.token || req.headers['x-session-token'] || '');
+    if (!token) throw new HttpError(400, 'Session-Token fehlt.', 'TOKEN_REQUIRED');
+    const session = await syncStripeCardPayment(req.params.id, token);
     res.setHeader('Cache-Control', 'no-store');
     res.json({ session });
   }),

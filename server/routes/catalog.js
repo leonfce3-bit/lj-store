@@ -6,7 +6,17 @@ import { getRates } from '../payments.js';
 
 export const catalogRouter = Router();
 
-catalogRouter.get('/config', (_req, res) => {
+/** Demo-Zugänge und Demo-Infos nur für localhost und private Netzwerke ausliefern. */
+function isPrivateRequest(req) {
+  const host = String(req.hostname || '').toLowerCase().replace(/^\[|\]$/g, '');
+  if (host === 'localhost' || host === '127.0.0.1' || host === '::1') return true;
+  if (/^10\./.test(host) || /^192\.168\./.test(host) || /^172\.(1[6-9]|2\d|3[01])\./.test(host)) return true;
+  const ip = String(req.ip || req.socket?.remoteAddress || '').toLowerCase();
+  if (ip === '127.0.0.1' || ip === '::1' || ip === '::ffff:127.0.0.1') return true;
+  return /^::ffff:10\./.test(ip) || /^::ffff:192\.168\./.test(ip) || /^::ffff:172\.(1[6-9]|2\d|3[01])\./.test(ip);
+}
+
+catalogRouter.get('/config', (req, res) => {
   res.json({
     storeName: 'LJ Store',
     paymentMode: config.paymentMode,
@@ -23,6 +33,7 @@ catalogRouter.get('/config', (_req, res) => {
     shippingCents: config.shippingCents,
     freeShippingThresholdCents: config.freeShippingThresholdCents,
     paymentTtlMinutes: config.paymentTtlMinutes,
+    stripePublishableKey: config.stripe.publishableKey || '',
     demoConfirmSeconds: config.demoConfirmSeconds,
     demoAccounts:
       config.paymentMode === 'demo' && isPrivateRequest(req)

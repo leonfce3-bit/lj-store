@@ -61,7 +61,7 @@ npm start              # legt beim Start frische Demo-Daten an
 ### Checkout & Zahlung
 
 - **Checkout** (`/checkout`) erfasst E-Mail, Vorname, Nachname, Straße + Hausnummer, PLZ, Stadt, Land (und optional Telefon). Für rein digitale Bestellungen ist keine Adresse nötig; bei physischen Artikeln wird die vollständige Lieferadresse serverseitig erzwungen.
-- **Zahlart:** Kreditkarte (Visa, Mastercard, American Express – über Stripe Checkout, im Demo-Modus simuliert) sowie Bitcoin (BTC), Litecoin (LTC), Tether USD (USDT, Standardnetzwerk TRON TRC-20, konfigurierbar). EUR-Umrechnungskurse werden live über CoinGecko geladen (mit Fallback-Kursen) und der finale Krypto-Betrag wird serverseitig fixiert.
+- **Zahlart:** Kreditkarte (Visa, Mastercard, American Express – Kartenformular mit Karteninhaber, Kartennummer, Ablaufdatum und CVC; Abbuchung über Stripe Payment Intent, im Demo-Modus simuliert) sowie Bitcoin (BTC), Litecoin (LTC), Tether USD (USDT, Standardnetzwerk TRON TRC-20, konfigurierbar). EUR-Umrechnungskurse werden live über CoinGecko geladen (mit Fallback-Kursen) und der finale Krypto-Betrag wird serverseitig fixiert.
 - **Zahlungsseite** (`/pay/:sessionId?token=…`): QR-Code (Wallet-App-kompatibel), Zahlungsadresse, exakter Betrag, Kopier-Buttons, Countdown, Fortschrittsanzeige (Zahlung ausstehend → Bestätigung → Freigeschaltet), Netzwerk-Hinweis, Live-Sync-Status und Bestellübersicht.
 - **Cross-Device-Sync:** Die Zahlungssitzung ist serverseitig an ein zufälliges Sitzungstoken gebunden (nicht an IP oder Gerät). Der QR-Code auf dem PC verlinkt auf die mobile Zahlungsseite; Statusänderungen werden per WebSocket (`/ws?session=…&token=…`) an alle verbundenen Geräte gepusht, zusätzlich pollt die Seite alle 8 Sekunden als Fallback. Wird der Shop am PC über `localhost` geöffnet, ersetzt der Server die Loopback-Adresse im QR-Code durch die LAN-IP, sodass ein Smartphone im selben WLAN die Seite direkt öffnen kann.
 - **Nach Zahlungseingang** werden digitale Lizenz-/Geschenkcodes aus dem Bestand zugewiesen und sofort angezeigt (sowie in Konto und E-Mail); physische Bestellungen wechseln auf „In Bearbeitung“ und werden nach Versand durch den Admin als „Versendet“ mit Tracking übernommen.
@@ -112,7 +112,8 @@ Geschützter Bereich (nur Rolle `admin`), eigenständiges Layout mit Sidebar (mo
 | `DEMO_CONFIRM_SECONDS` | `8` | Simulationsdauer bis zur automatischen Freischaltung (min. 3) |
 | `NOWPAYMENTS_API_KEY` | – | API-Key für Live-Zahlungen |
 | `NOWPAYMENTS_IPN_SECRET` | – | Secret zur Prüfung der IPN-Signatur |
-| `STRIPE_SECRET_KEY` | – | Secret Key für Live-Kreditkartenzahlungen (Stripe Checkout) |
+| `STRIPE_PUBLISHABLE_KEY` | – | Publishable Key für das Kartenformular (Stripe.js) |
+| `STRIPE_SECRET_KEY` | – | Secret Key für Live-Kreditkartenzahlungen (Stripe Payment Intent) |
 | `STRIPE_WEBHOOK_SECRET` | – | Signatur-Secret des Webhooks `/api/webhooks/stripe` |
 | `USDT_NETWORK` | `usdttrc20` | `usdttrc20`, `usdteth`, `usdtbsc`, `usdtmatic`, `usdtsol` |
 | `SMTP_HOST`, `SMTP_PORT`, `SMTP_SECURE`, `SMTP_USER`, `SMTP_PASS` | – | SMTP-Zugang für echten Mailversand |
