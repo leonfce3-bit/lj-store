@@ -57,7 +57,7 @@ const PRODUCTS = [
     type: 'physical',
     shortDescription: 'Kompakte 60-%-Tastatur mit einstellbaren Hall-Effect-Switches – gebraucht, guter Zustand.',
     description:
-      'Die Apex Pro Mini ist eine kompakte 60-%-Tastatur mit magnetischen Hall-Effect-Switches. Du stellst den Auslösepunkt jeder Taste selbst ein und nutzt Rapid Trigger für schnelle Reaktionen.\n\nDieses Exemplar ist gebraucht. Die Tastatur funktioniert vollständig und hat nur leichte Gebrauchsspuren. Lieferumfang: Tastatur und USB-C-Kabel.\n\nEs handelt sich um einen Einzelartikel. Der Bestand ist auf 1 Stück begrenzt.',
+      'Die Apex Pro Mini ist eine kompakte 60-%-Tastatur mit magnetischen Hall-Effect-Switches. Du stellst den Auslösepunkt jeder Taste selbst ein und nutzt Rapid Trigger für schnelle Reaktionen.\n\nDieses Exemplar ist gebraucht. Die Tastatur funktioniert vollständig und hat nur leichte Gebrauchsspuren. Lieferumfang: Tastatur und USB-C-Kabel.\n\nDer Bestand ist auf 10 Stück begrenzt.',
     priceCents: 9000,
     compareAtCents: null,
     sku: 'LJ-KB-APEXMINI',
@@ -77,7 +77,7 @@ const PRODUCTS = [
       { label: 'Schalter', value: 'OmniPoint 2.0, Hall-Effect' },
       { label: 'Besonderheit', value: 'Rapid Trigger, einstellbarer Auslösepunkt' },
       { label: 'Verbindung', value: 'USB-C' },
-      { label: 'Bestand', value: '1 Stück (Einzelartikel)' },
+      { label: 'Bestand', value: '10 Stück' },
     ],
     variantLabel: '',
     variants: [],
