@@ -195,19 +195,6 @@ export function HomePage() {
           </div>
         </div>
       </section>
-
-      {/* CTA */}
-      <section className="section section--tight">
-        <div className="container">
-          <div className="cta-banner">
-            <div>
-              <h2>Bereit für dein nächstes Upgrade?</h2>
-              <p>Digitale Codes sofort. Gaming Gear in 1–3 Werktagen. Bezahlt mit Krypto.</p>
-            </div>
-            <Link to="/shop" className="btn btn--light btn--lg">Zum Shop <ArrowRight size={18} /></Link>
-          </div>
-        </div>
-      </section>
     </div>
   );
 }

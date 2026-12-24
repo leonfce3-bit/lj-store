@@ -693,50 +693,6 @@
   animation: fadeUp 0.3s var(--ease) both;
 }
 
-/* CTA */
-.cta-banner {
-  position: relative;
-  display: flex;
-  align-items: center;
-  justify-content: space-between;
-  gap: 24px;
-  padding: 38px 42px;
-  border-radius: 28px;
-  background: linear-gradient(120deg, #2563eb 0%, #3b82f6 46%, #1d4ed8 100%);
-  box-shadow: 0 34px 74px -36px rgba(37, 99, 235, 0.95);
-  overflow: hidden;
-  isolation: isolate;
-}
-
-.cta-banner::after {
-  content: '';
-  position: absolute;
-  top: -120px;
-  right: 12%;
-  z-index: -1;
-  width: 340px;
-  height: 340px;
-  border-radius: 50%;
-  background: radial-gradient(circle, rgba(255, 255, 255, 0.24), transparent 66%);
-  pointer-events: none;
-}
-
-.cta-banner h2 {
-  font-size: clamp(1.6rem, 2.8vw, 2.2rem);
-  color: #fff;
-  letter-spacing: -0.025em;
-}
-
-.cta-banner p {
-  margin-top: 8px;
-  font-size: 14.5px;
-  color: rgba(255, 255, 255, 0.84);
-}
-
-.cta-banner .btn {
-  flex-shrink: 0;
-}
-
 /* Responsive – home */
 @media (max-width: 1140px) {
   .hero-chip--one {
@@ -811,13 +767,6 @@
     grid-template-columns: repeat(auto-fill, minmax(220px, 1fr));
     gap: 14px;
   }
-
-  .cta-banner {
-    flex-direction: column;
-    align-items: flex-start;
-    padding: 30px 26px;
-  }
-
 }
 
 @media (max-width: 580px) {
@@ -902,14 +851,6 @@
   .faq-item p {
     padding: 0 12px 18px 0;
     font-size: 13.5px;
-  }
-
-  .cta-banner {
-    padding: 26px 22px;
-  }
-
-  .cta-banner .btn {
-    width: 100%;
   }
 }
 
