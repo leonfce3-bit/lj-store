@@ -24,3 +24,7 @@ npm-debug.log*
 .idea/
 .DS_Store
 Thumbs.db
+
+# Lokale Server-Logs/Temp
+server.log
+server.pid
