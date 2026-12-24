@@ -4,7 +4,6 @@ import {
   ArrowRight,
   ArrowUpRight,
   ChevronRight,
-  Clock,
   ShieldCheck,
   Smartphone,
   Sparkles,
@@ -178,37 +177,6 @@ export function HomePage() {
               ))}
             </div>
           )}
-        </div>
-      </section>
-
-      {/* Payment highlight */}
-      <section className="section section--tight">
-        <div className="container">
-          <div className="payment-banner">
-            <div className="payment-banner__copy">
-              <span className="eyebrow"><ShieldCheck size={13} /> Krypto-Checkout</span>
-              <h2>Bezahlen, wie du willst. <span className="grad-text">Synchron auf jedem Gerät.</span></h2>
-              <p>Starte die Zahlung am Desktop und scanne den QR-Code mit deinem Smartphone. Die serverseitige Payment-Session hält Bestellung, Betrag und Status für alle Geräte synchron – in Echtzeit per WebSocket.</p>
-              <div className="payment-banner__points">
-                <span><Clock size={16} /> 20 Minuten Preisgarantie</span>
-                <span><ShieldCheck size={16} /> Eindeutige Adresse je Bestellung</span>
-                <span><Smartphone size={16} /> Mobile Payment per QR</span>
-              </div>
-            </div>
-            <div className="payment-banner__coins">
-              {[
-                { code: 'BTC', name: 'Bitcoin', color: '#f7931a', text: 'Das Original. Weltweit akzeptiert, extrem sicher.' },
-                { code: 'LTC', name: 'Litecoin', color: '#5e9be6', text: 'Schnelle Bestätigung mit niedrigen Gebühren.' },
-                { code: 'USDT', name: 'Tether USD', color: '#26a17b', text: 'Stabiler Dollar-Wert auf TRON (TRC-20).' },
-              ].map((coin) => (
-                <div className="coin-row" key={coin.code}>
-                  <CoinBadge code={coin.code} size="lg" color={coin.color} />
-                  <div><strong>{coin.name}</strong><small>{coin.text}</small></div>
-                  <ChevronRight size={17} />
-                </div>
-              ))}
-            </div>
-          </div>
         </div>
       </section>
 
