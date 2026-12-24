@@ -34,6 +34,9 @@ services:
         sync: false
       - key: STRIPE_WEBHOOK_SECRET
         sync: false
+      # Discord-Benachrichtigung bei bezahlten Bestellungen (Kanal-Webhook-URL)
+      - key: DISCORD_WEBHOOK_URL
+        sync: false
     disk:
       name: lj-store-data
       mountPath: /data

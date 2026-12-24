@@ -86,6 +86,7 @@ export const config = {
     apiBase: 'https://api.nowpayments.io/v1',
     usdtNetwork,
   },
+  discordWebhookUrl: env.DISCORD_WEBHOOK_URL || '',
   stripe: {
     publishableKey: env.STRIPE_PUBLISHABLE_KEY || '',
     secretKey: env.STRIPE_SECRET_KEY || '',

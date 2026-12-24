@@ -115,6 +115,7 @@ Geschützter Bereich (nur Rolle `admin`), eigenständiges Layout mit Sidebar (mo
 | `STRIPE_PUBLISHABLE_KEY` | – | Publishable Key für das Kartenformular (Stripe.js) |
 | `STRIPE_SECRET_KEY` | – | Secret Key für Live-Kreditkartenzahlungen (Stripe Payment Intent) |
 | `STRIPE_WEBHOOK_SECRET` | – | Signatur-Secret des Webhooks `/api/webhooks/stripe` |
+| `DISCORD_WEBHOOK_URL` | – | Discord-Kanal-Webhook; sendet bei jeder bezahlten Bestellung Bestellnummer, ID, Artikel und Lieferadresse |
 | `USDT_NETWORK` | `usdttrc20` | `usdttrc20`, `usdteth`, `usdtbsc`, `usdtmatic`, `usdtsol` |
 | `SMTP_HOST`, `SMTP_PORT`, `SMTP_SECURE`, `SMTP_USER`, `SMTP_PASS` | – | SMTP-Zugang für echten Mailversand |
 | `MAIL_FROM` | `LJ Store <no-reply@lj-store.de>` | Absenderadresse |

@@ -5,6 +5,7 @@ import { HttpError } from './errors.js';
 import { allocateLicensesForOrder, getKeysByItem, getOrderItemsDetailed } from './orders.js';
 import { releaseOrderStock, reserveOrderStock } from './inventory.js';
 import { sendOrderConfirmation } from './mailer.js';
+import { notifyDiscordOrder } from './discord.js';
 import { broadcastPayment } from './realtime.js';
 import { addMinutesIso, deriveDemoAddress, mobileOrigin, nowIso, obfuscateEmail, randomToken, safeEqual, sha256, toFixedDecimal } from './util.js';
 
@@ -556,6 +557,11 @@ export async function processPaymentUpdate(sessionId, update) {
       await sendPaidOrderEmail(txResult.orderId);
     } catch (error) {
       console.error('[payments] Bestätigungs-E-Mail fehlgeschlagen:', error.message);
+    }
+    try {
+      await notifyDiscordOrder(txResult.orderId);
+    } catch (error) {
+      console.warn('[payments] Discord-Benachrichtigung fehlgeschlagen:', error.message);
     }
   }
   return {
