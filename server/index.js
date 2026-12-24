@@ -117,7 +117,7 @@ server.listen(config.port, config.host, () => {
   console.log('  LJ Store läuft');
   console.log(`  → Lokal:   http://localhost:${config.port}`);
   if (lan) console.log(`  → Netzwerk: http://${lan}:${config.port}  (für Smartphone-QR im selben WLAN)`);
-  console.log(`  → Zahlungsmodus: ${config.paymentMode.toUpperCase()}${config.paymentMode === 'demo' ? ' (Simulation, keine echten Zahlungen)' : ' (NOWPayments Live)'}`);
+  console.log(`  → Zahlungsmodus: ${config.paymentMode.toUpperCase()}${config.paymentMode === 'demo' ? ' (Simulation, keine echten Zahlungen)' : ' (NOWPayments + Stripe Live)'}`);
   if (config.devMailLinks) console.log('  → E-Mail-Demo: Links werden in der API-Antwort angezeigt (data/outbox für E-Mail-Dateien)');
   if (!fs.existsSync(indexHtml)) console.log('  → Frontend-Build fehlt: "npm run build" ausführen oder "npm run dev" nutzen.');
   console.log('');

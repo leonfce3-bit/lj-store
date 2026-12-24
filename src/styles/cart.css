@@ -487,9 +487,23 @@
   color: #fff;
 }
 
-.coin-option .coin {
+.coin-options--two {
+  grid-template-columns: repeat(2, minmax(0, 1fr));
+}
+
+.coin-option .coin,
+.coin-option__icon {
+  display: grid;
+  place-items: center;
+  flex: none;
   width: 38px;
   height: 38px;
+  border-radius: 12px;
+  background: rgba(255, 255, 255, 0.06);
+  color: var(--accent-3);
+}
+
+.coin-option .coin {
   font-size: 20px;
 }
 

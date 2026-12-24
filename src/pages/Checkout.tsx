@@ -51,6 +51,7 @@ export function CheckoutPage() {
   const { toast } = useToast();
   const navigate = useNavigate();
   const [form, setForm] = useState<FormState>(EMPTY_FORM);
+  const [method, setMethod] = useState<'card' | 'crypto'>('card');
   const [currency, setCurrency] = useState<string>('BTC');
   const [rates, setRates] = useState<Record<string, number> | null>(null);
   const [rateStale, setRateStale] = useState(false);
@@ -152,7 +153,8 @@ export function CheckoutPage() {
     try {
       const payload = {
         items: lines.map((l) => ({ productId: l.productId, variantId: l.variantId || '', quantity: l.quantity })),
-        paymentCurrency: currency,
+        paymentMethod: method,
+        paymentCurrency: method === 'crypto' ? currency : undefined,
         customer: {
           email: form.email.trim(),
           firstName: form.firstName.trim(),
@@ -190,14 +192,14 @@ export function CheckoutPage() {
           <i />
           <span className="checkout-step is-active"><span>2</span> Deine Daten</span>
           <i />
-          <span className="checkout-step"><span>3</span> Krypto-Zahlung</span>
+          <span className="checkout-step"><span>3</span> Zahlung</span>
         </div>
 
         <div className="page-head page-head--compact">
           <div>
             <span className="eyebrow">Kasse</span>
             <h1>Bestellung abschließen</h1>
-            <p>Daten prüfen, Kryptowährung wählen und sicher bezahlen.</p>
+            <p>Daten prüfen, Zahlungsart wählen und sicher bezahlen.</p>
           </div>
           <Link to="/cart" className="text-link"><ArrowLeft size={15} /> Zurück zum Warenkorb</Link>
         </div>
@@ -292,36 +294,70 @@ export function CheckoutPage() {
                 <span className="form-card__icon"><CreditCard size={19} /></span>
                 <div>
                   <h2>Zahlungsart</h2>
-                  <p>Wähle deine Kryptowährung. Der Umrechnungskurs wird beim Anlegen der Zahlung live berechnet.</p>
+                  <p>Wähle Kreditkarte oder Kryptowährung. Bei Krypto wird der Umrechnungskurs beim Anlegen der Zahlung live berechnet.</p>
                 </div>
               </div>
-              <div className="coin-options">
-                {coins.map((coin) => (
-                  <button
-                    key={coin.code}
-                    type="button"
-                    className={cx('coin-option', currency === coin.code && 'is-active')}
-                    onClick={() => setCurrency(coin.code)}
-                    aria-pressed={currency === coin.code}
-                  >
-                    <span className="coin-option__check">{currency === coin.code && <Check size={13} />}</span>
-                    <CoinBadge code={coin.code} size="lg" color={coin.color} />
-                    <div className="coin-option__info">
-                      <strong>{coin.name} <small>{coin.code}</small></strong>
-                      <span>{coin.network}</span>
-                      <small>{coin.confirmations} Bestätigungen · {rates?.[coin.code] ? `1 ${coin.code} ≈ ${formatEUR(Math.round(rates[coin.code] * 100))}` : 'Kurs wird geladen …'}</small>
-                    </div>
-                  </button>
-                ))}
+              <div className="coin-options coin-options--two">
+                <button
+                  type="button"
+                  className={cx('coin-option', method === 'card' && 'is-active')}
+                  onClick={() => setMethod('card')}
+                  aria-pressed={method === 'card'}
+                >
+                  <span className="coin-option__check">{method === 'card' && <Check size={13} />}</span>
+                  <span className="coin-option__icon"><CreditCard size={20} /></span>
+                  <div className="coin-option__info">
+                    <strong>Kreditkarte</strong>
+                    <span>Visa, Mastercard, American Express</span>
+                    <small>Sichere Zahlungsseite</small>
+                  </div>
+                </button>
+                <button
+                  type="button"
+                  className={cx('coin-option', method === 'crypto' && 'is-active')}
+                  onClick={() => setMethod('crypto')}
+                  aria-pressed={method === 'crypto'}
+                >
+                  <span className="coin-option__check">{method === 'crypto' && <Check size={13} />}</span>
+                  <span className="coin-option__icon"><Zap size={20} /></span>
+                  <div className="coin-option__info">
+                    <strong>Kryptowährung</strong>
+                    <span>Bitcoin, Litecoin, USDT</span>
+                    <small>Wallet oder QR-Code</small>
+                  </div>
+                </button>
               </div>
-              <div className="rate-note">
-                <Zap size={15} />
-                {estimatedCrypto ? (
-                  <span>Voraussichtlicher Betrag: <strong>{estimatedCrypto}</strong> für {formatEUR(totalCents)} {rateStale ? '(indikativ, tagesaktueller Kurs)' : '(tagesaktueller Kurs)'}. Der finale Betrag wird beim Anlegen der Zahlung fixiert.</span>
-                ) : (
-                  <span>Der finale Krypto-Betrag wird beim Anlegen der Zahlung mit dem aktuellen Kurs berechnet.</span>
-                )}
-              </div>
+              {method === 'crypto' && (
+                <>
+                  <div className="coin-options">
+                    {coins.map((coin) => (
+                      <button
+                        key={coin.code}
+                        type="button"
+                        className={cx('coin-option', currency === coin.code && 'is-active')}
+                        onClick={() => setCurrency(coin.code)}
+                        aria-pressed={currency === coin.code}
+                      >
+                        <span className="coin-option__check">{currency === coin.code && <Check size={13} />}</span>
+                        <CoinBadge code={coin.code} size="lg" color={coin.color} />
+                        <div className="coin-option__info">
+                          <strong>{coin.name} <small>{coin.code}</small></strong>
+                          <span>{coin.network}</span>
+                          <small>{coin.confirmations} Bestätigungen · {rates?.[coin.code] ? `1 ${coin.code} ≈ ${formatEUR(Math.round(rates[coin.code] * 100))}` : 'Kurs wird geladen …'}</small>
+                        </div>
+                      </button>
+                    ))}
+                  </div>
+                  <div className="rate-note">
+                    <Zap size={15} />
+                    {estimatedCrypto ? (
+                      <span>Voraussichtlicher Betrag: <strong>{estimatedCrypto}</strong> für {formatEUR(totalCents)} {rateStale ? '(indikativ, tagesaktueller Kurs)' : '(tagesaktueller Kurs)'}. Der finale Betrag wird beim Anlegen der Zahlung fixiert.</span>
+                    ) : (
+                      <span>Der finale Krypto-Betrag wird beim Anlegen der Zahlung mit dem aktuellen Kurs berechnet.</span>
+                    )}
+                  </div>
+                </>
+              )}
             </section>
 
             <section className="form-card">
@@ -375,7 +411,15 @@ export function CheckoutPage() {
               <div className="sum-total"><span>Gesamt</span><strong>{formatEUR(totalCents)}</strong></div>
               <small className="muted">Inkl. MwSt. {hasPhysical && shippingCents === 0 ? '· kostenloser Versand' : ''}</small>
 
-              {selectedCoin && (
+              {method === 'card' ? (
+                <div className="checkout-pay-preview">
+                  <span className="coin-option__icon"><CreditCard size={19} /></span>
+                  <div>
+                    <small>Zahlung mit Kreditkarte</small>
+                    <strong>{formatEUR(totalCents)}</strong>
+                  </div>
+                </div>
+              ) : selectedCoin && (
                 <div className="checkout-pay-preview">
                   <CoinBadge code={selectedCoin.code} size="md" color={selectedCoin.color} />
                   <div>
@@ -388,11 +432,11 @@ export function CheckoutPage() {
               {error && <ErrorBox message={error} />}
 
               <button type="submit" className="btn btn--primary btn--lg btn--block" disabled={submitting || (user ? !user.emailVerified : false)}>
-                {submitting ? 'Zahlung wird vorbereitet …' : 'Weiter zur Krypto-Zahlung'} {!submitting && <ArrowRight size={18} />}
+                {submitting ? 'Zahlung wird vorbereitet …' : method === 'card' ? 'Weiter zur Kreditkarten-Zahlung' : 'Weiter zur Krypto-Zahlung'} {!submitting && <ArrowRight size={18} />}
               </button>
               {user && !user.emailVerified && <small className="form-hint form-hint--center">Bestätige zuerst deine E-Mail-Adresse.</small>}
               <div className="summary-note"><Lock size={14} /> Verschlüsselte Übertragung · Sitzungstoken geschützt</div>
-              <div className="summary-note"><Smartphone size={14} /> Zahlung am PC starten und am Smartphone abschließen</div>
+              {method === 'crypto' && <div className="summary-note"><Smartphone size={14} /> Zahlung am PC starten und am Smartphone abschließen</div>}
             </div>
           </aside>
         </form>

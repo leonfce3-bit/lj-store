@@ -148,6 +148,76 @@ async function buildDemoPayment(order, currency, sessionId) {
   };
 }
 
+const CARD_PROVIDERS = new Set(['stripe', 'demo-card']);
+
+async function createStripePayment(order, sessionId, token) {
+  const missing = [];
+  if (!config.stripe.secretKey) missing.push('STRIPE_SECRET_KEY');
+  if (!config.stripe.webhookSecret) missing.push('STRIPE_WEBHOOK_SECRET');
+  if (!config.appUrl) missing.push('APP_URL');
+  if (missing.length) throw new Error(`Live-Kartenzahlungen sind nicht vollständig konfiguriert (${missing.join(', ')})`);
+
+  const returnUrl = `${config.appUrl}/pay/${sessionId}?token=${encodeURIComponent(token)}`;
+  const params = new URLSearchParams();
+  params.set('mode', 'payment');
+  params.set('success_url', returnUrl);
+  params.set('cancel_url', returnUrl);
+  params.set('customer_email', order.email);
+  params.set('client_reference_id', order.order_number);
+  params.set('metadata[payment_session_id]', sessionId);
+  params.set('metadata[order_number]', order.order_number);
+  params.set('line_items[0][quantity]', '1');
+  params.set('line_items[0][price_data][currency]', 'eur');
+  params.set('line_items[0][price_data][unit_amount]', String(Number(order.total_cents)));
+  params.set('line_items[0][price_data][product_data][name]', `LJ Store Bestellung ${order.order_number}`);
+
+  const res = await fetch(`${config.stripe.apiBase}/checkout/sessions`, {
+    method: 'POST',
+    headers: {
+      authorization: `Bearer ${config.stripe.secretKey}`,
+      'content-type': 'application/x-www-form-urlencoded',
+      accept: 'application/json',
+      'idempotency-key': `lj-${sessionId}`,
+    },
+    body: params.toString(),
+    signal: AbortSignal.timeout(15_000),
+  });
+  let data = null;
+  try {
+    data = await res.json();
+  } catch {
+    /* ignore */
+  }
+  if (!res.ok) {
+    const msg = data?.error?.message || data?.message || `HTTP ${res.status}`;
+    throw new Error(`Stripe: ${msg}`);
+  }
+  if (!data?.id || !data?.url) throw new Error('Stripe hat keine gültige Checkout-URL zurückgegeben.');
+  return {
+    provider: 'stripe',
+    providerPaymentId: String(data.id),
+    payAddress: '',
+    payAmount: (Number(order.total_cents) / 100).toFixed(2),
+    rateEur: '1',
+    confirmationsRequired: 1,
+    network: 'Visa, Mastercard, American Express',
+    payload: { checkoutUrl: String(data.url), stripeSessionId: String(data.id) },
+  };
+}
+
+function buildDemoCardPayment(order, sessionId) {
+  return {
+    provider: 'demo-card',
+    providerPaymentId: `demo_card_${sha256(`${sessionId}:${Date.now()}:${randomToken(8)}`).slice(0, 24)}`,
+    payAddress: '',
+    payAmount: (Number(order.total_cents) / 100).toFixed(2),
+    rateEur: '1',
+    confirmationsRequired: 1,
+    network: 'Kreditkarte (Demo)',
+    payload: { demo: true, card: true },
+  };
+}
+
 function abortNewOrder(orderId, message) {
   try {
     tx(() => {
@@ -167,13 +237,18 @@ function abortNewOrder(orderId, message) {
  * Creates a provider payment (demo or live) for an already-created order and stores the payment session.
  * On provider failure, the order reservation is released and the order is cancelled.
  */
-export async function createPaymentForOrder(order, currency) {
-  if (!config.currencies[currency]) throw new HttpError(400, 'Nicht unterstützte Kryptowährung.', 'BAD_CURRENCY');
+export async function createPaymentForOrder(order, method = 'BTC') {
+  const isCard = method === 'card';
+  if (!isCard && !config.currencies[method]) throw new HttpError(400, 'Nicht unterstützte Kryptowährung.', 'BAD_CURRENCY');
   const sessionId = `ps_${randomToken(12)}`;
   const token = randomToken(32);
   let result;
   try {
-    result = config.paymentMode === 'live' ? await createLivePayment(order, currency, sessionId) : await buildDemoPayment(order, currency, sessionId);
+    if (isCard) {
+      result = config.paymentMode === 'live' ? await createStripePayment(order, sessionId, token) : buildDemoCardPayment(order, sessionId);
+    } else {
+      result = config.paymentMode === 'live' ? await createLivePayment(order, method, sessionId) : await buildDemoPayment(order, method, sessionId);
+    }
   } catch (error) {
     console.error('[payments] Provider-Fehler:', error.message);
     throw abortNewOrder(order.id, error.message);
@@ -181,7 +256,7 @@ export async function createPaymentForOrder(order, currency) {
 
   const now = nowIso();
   const expiresAt = addMinutesIso(config.paymentTtlMinutes);
-  const meta = config.currencies[currency];
+  const meta = isCard ? null : config.currencies[method];
   try {
     run(
       `INSERT INTO payment_sessions
@@ -193,7 +268,7 @@ export async function createPaymentForOrder(order, currency) {
         result.provider,
         result.providerPaymentId,
         sha256(token),
-        currency,
+        isCard ? 'EUR' : method,
         result.network || meta.network,
         result.payAddress,
         result.payAmount,
@@ -232,7 +307,14 @@ export function getPublicSession(sessionOrId) {
   if (!session) return null;
   const order = get('SELECT * FROM orders WHERE id = ?', [session.order_id]);
   if (!order) return null;
+  const isCard = CARD_PROVIDERS.has(session.provider);
   const meta = config.currencies[session.currency] || config.currencies.BTC;
+  let payload = {};
+  try {
+    payload = JSON.parse(session.provider_payload || '{}');
+  } catch {
+    payload = {};
+  }
   const paid = session.status === 'paid';
   const items = getOrderItemsDetailed(order.id).map((item) => ({
     id: item.id,
@@ -253,13 +335,15 @@ export function getPublicSession(sessionOrId) {
     orderId: Number(session.order_id),
     orderNumber: order.order_number,
     provider: session.provider,
-    isDemo: session.provider === 'demo',
+    isDemo: session.provider === 'demo' || session.provider === 'demo-card',
+    method: isCard ? 'card' : 'crypto',
     paymentMode: config.paymentMode,
     status: session.status,
     currency: session.currency,
-    currencyName: meta.name,
-    network: meta.network,
-    networkShort: meta.networkShort,
+    currencyName: isCard ? 'Kreditkarte' : meta.name,
+    network: isCard ? session.network || 'Visa, Mastercard, American Express' : meta.network,
+    networkShort: isCard ? 'CARD' : meta.networkShort,
+    checkoutUrl: isCard && session.provider === 'stripe' && !paid ? payload.checkoutUrl || null : null,
     payAddress: session.pay_address,
     payAmount: session.pay_amount,
     rateEur: Number(session.rate_eur || 0),
@@ -268,14 +352,14 @@ export function getPublicSession(sessionOrId) {
     shippingCents: Number(order.shipping_cents),
     totalCents: Number(order.total_cents),
     confirmations: Number(session.confirmations || 0),
-    confirmationsRequired: Number(session.confirmations_required || meta.confirmations),
+    confirmationsRequired: Number(session.confirmations_required || (!isCard ? meta.confirmations : 1)),
     expiresAt: session.expires_at,
     createdAt: session.created_at,
     updatedAt: session.updated_at,
     paidAt: session.paid_at || null,
     settleAt: session.settle_at || null,
     txHash: session.tx_hash || null,
-    uri: buildPaymentUri(session, order),
+    uri: isCard ? '' : buildPaymentUri(session, order),
     items,
     customer: {
       firstName: order.first_name || '',
@@ -500,7 +584,7 @@ async function sendPaidOrderEmail(orderId) {
 export async function simulateDemoPayment(sessionId, token) {
   const session = authorizePaymentSession(sessionId, token);
   if (!session) throw new HttpError(404, 'Payment-Session nicht gefunden.', 'SESSION_NOT_FOUND');
-  if (config.paymentMode !== 'demo' || session.provider !== 'demo') {
+  if (config.paymentMode !== 'demo' || !['demo', 'demo-card'].includes(session.provider)) {
     throw new HttpError(403, 'Die Zahlungssimulation ist nur im Demo-Modus verfügbar.', 'DEMO_ONLY');
   }
   if (new Date(session.expires_at).getTime() <= Date.now() && session.status === 'awaiting_payment') {
@@ -557,7 +641,7 @@ export async function tickPayments() {
   const stampMs = Date.now();
   const now = new Date(stampMs).toISOString();
 
-  const confirming = all("SELECT * FROM payment_sessions WHERE status = 'confirming' AND provider = 'demo' AND settle_at IS NOT NULL");
+  const confirming = all("SELECT * FROM payment_sessions WHERE status = 'confirming' AND provider IN ('demo', 'demo-card') AND settle_at IS NOT NULL");
   for (const session of confirming) {
     if (!session.settle_at) continue;
     const settleMs = new Date(session.settle_at).getTime();
@@ -725,6 +809,82 @@ export async function handleNowPaymentsWebhook(rawBody, signatureHeader) {
     eventId,
     eventType: `nowpayments.${String(payload.payment_status || '').toLowerCase()}`,
     payload,
+  });
+  return { received: true, ...result };
+}
+
+/**
+ * Handles a Stripe webhook (Stripe Checkout).
+ * Security: HMAC-SHA256 signature over "timestamp.payload", timestamp tolerance,
+ * session id and amount cross-checks, idempotent state transitions.
+ */
+export async function handleStripeWebhook(rawBody, signatureHeader) {
+  const secret = config.stripe.webhookSecret;
+  if (!secret) throw new HttpError(503, 'Webhook ist nicht konfiguriert.', 'WEBHOOK_NOT_CONFIGURED');
+  const header = String(signatureHeader || '');
+  let timestamp = '';
+  const signatures = [];
+  for (const piece of header.split(',')) {
+    const [key, value] = piece.split('=');
+    if (key === 't') timestamp = value || '';
+    if (key === 'v1' && value) signatures.push(value.trim().toLowerCase());
+  }
+  if (!timestamp || signatures.length === 0) throw new HttpError(401, 'Fehlende Signatur.', 'BAD_SIGNATURE');
+  if (!Number.isFinite(Number(timestamp)) || Math.abs(Date.now() / 1000 - Number(timestamp)) > 300) {
+    throw new HttpError(401, 'Signatur abgelaufen.', 'BAD_SIGNATURE');
+  }
+  const raw = Buffer.isBuffer(rawBody) ? rawBody.toString('utf8') : String(rawBody || '');
+  const expected = crypto.createHmac('sha256', secret).update(`${timestamp}.${raw}`).digest('hex');
+  if (!signatures.some((sig) => safeEqual(expected, sig))) {
+    console.warn('[webhook] Ungültige Stripe-Signatur abgelehnt.');
+    throw new HttpError(401, 'Ungültige Signatur.', 'BAD_SIGNATURE');
+  }
+
+  let event;
+  try {
+    event = JSON.parse(raw);
+  } catch {
+    throw new HttpError(400, 'Ungültiger Webhook-Body.', 'BAD_JSON');
+  }
+  const eventType = String(event?.type || '');
+  const handled = [
+    'checkout.session.completed',
+    'checkout.session.async_payment_succeeded',
+    'checkout.session.async_payment_failed',
+    'checkout.session.expired',
+  ];
+  if (!handled.includes(eventType)) return { received: true, ignored: true, reason: 'unhandled_event' };
+
+  const obj = event?.data?.object || {};
+  const sessionId = String(obj?.metadata?.payment_session_id || '');
+  if (!sessionId) return { received: true, ignored: true, reason: 'missing_session' };
+  const session = get("SELECT * FROM payment_sessions WHERE provider = 'stripe' AND id = ?", [sessionId]);
+  if (!session) return { received: true, ignored: true, reason: 'unknown_session' };
+  if (String(obj.id || '') !== String(session.provider_payment_id || '')) {
+    throw new HttpError(400, 'Checkout-Session passt nicht zur Zahlungssitzung.', 'MISMATCH_SESSION');
+  }
+  const reportedCents = Number(obj.amount_total);
+  if (Number.isFinite(reportedCents) && Math.abs(reportedCents - Number(session.fiat_amount_cents)) > 0) {
+    throw new HttpError(400, 'Betrag passt nicht zur Zahlungssitzung.', 'MISMATCH_AMOUNT');
+  }
+
+  let target = null;
+  if (eventType === 'checkout.session.completed' || eventType === 'checkout.session.async_payment_succeeded') {
+    if (String(obj.payment_status || '') !== 'paid') return { received: true, ignored: true, reason: 'not_paid' };
+    target = 'paid';
+  } else if (eventType === 'checkout.session.async_payment_failed') {
+    target = 'failed';
+  } else if (eventType === 'checkout.session.expired') {
+    target = 'expired';
+  }
+
+  const result = await processPaymentUpdate(session.id, {
+    status: target,
+    confirmations: target === 'paid' ? 1 : 0,
+    txHash: typeof obj.payment_intent === 'string' ? obj.payment_intent : '',
+    eventId: `stripe_${event.id || sha256(raw)}`,
+    eventType: `stripe.${eventType}`,
+    payload: event,
   });
   return { received: true, ...result };
 }

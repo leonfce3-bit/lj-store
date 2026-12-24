@@ -20,7 +20,8 @@ const itemSchema = z.object({
 
 const checkoutSchema = z.object({
   items: z.array(itemSchema).min(1, 'Dein Warenkorb ist leer.').max(40, 'Zu viele Artikel im Warenkorb.'),
-  paymentCurrency: z.enum(['BTC', 'LTC', 'USDT'], { message: 'Bitte wähle eine unterstützte Kryptowährung.' }),
+  paymentMethod: z.enum(['crypto', 'card']).optional().default('crypto'),
+  paymentCurrency: z.enum(['BTC', 'LTC', 'USDT'], { message: 'Bitte wähle eine unterstützte Kryptowährung.' }).optional(),
   customer: z.object({
     email: z
       .string()
@@ -55,6 +56,11 @@ checkoutRouter.post(
       }
     }
     const data = parse(checkoutSchema, req.body);
+    const isCard = data.paymentMethod === 'card';
+    if (!isCard && !data.paymentCurrency) {
+      throw new HttpError(400, 'Bitte wähle eine unterstützte Kryptowährung.', 'BAD_CURRENCY');
+    }
+    const orderPaymentMethod = isCard ? 'Kreditkarte' : data.paymentCurrency;
 
     // Merge identical cart lines so stock validation can never be bypassed with duplicate rows.
     const merged = new Map();
@@ -146,7 +152,7 @@ checkoutRouter.post(
           subtotal,
           shipping,
           total,
-          data.paymentCurrency,
+          orderPaymentMethod,
           now,
           now,
         ],
@@ -185,7 +191,7 @@ checkoutRouter.post(
     const orderRow = get('SELECT * FROM orders WHERE id = ?', [orderId]);
     let paymentResult;
     try {
-      paymentResult = await createPaymentForOrder(orderRow, data.paymentCurrency);
+      paymentResult = await createPaymentForOrder(orderRow, isCard ? 'card' : data.paymentCurrency);
     } catch (error) {
       throw error;
     }

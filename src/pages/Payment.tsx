@@ -10,6 +10,7 @@ import {
   CheckCircle2,
   Clock,
   Copy,
+  CreditCard,
   ExternalLink,
   KeyRound,
   Package,
@@ -77,6 +78,7 @@ export function PaymentPage() {
   const [simError, setSimError] = useState<string | null>(null);
   const previousStatus = useRef<string | null>(null);
   const paidHandled = useRef(false);
+  const cardRedirected = useRef(false);
 
   const fetchSession = useCallback(async (silent = false) => {
     if (!sessionId || !token) {
@@ -106,6 +108,15 @@ export function PaymentPage() {
   useEffect(() => {
     fetchSession();
   }, [fetchSession]);
+
+  // Live card payment: go to the Stripe-hosted checkout page once.
+  useEffect(() => {
+    if (!session || session.method !== 'card' || cardRedirected.current) return;
+    if (session.status === 'awaiting_payment' && session.checkoutUrl) {
+      cardRedirected.current = true;
+      window.location.assign(session.checkoutUrl);
+    }
+  }, [session]);
 
   // React to status changes coming from polling, WebSocket or demo simulation.
   useEffect(() => {
@@ -276,6 +287,7 @@ export function PaymentPage() {
   const fulfillMeta = FULFILLMENT_STATUS[session.orderStatus.fulfillment] || { label: session.orderStatus.fulfillment, tone: 'muted' };
   const isDigital = session.items.every((i) => i.productType === 'digital');
   const hasPhysical = !isDigital;
+  const isCard = session.method === 'card';
 
   return (
     <div className="page payment-page">
@@ -292,16 +304,20 @@ export function PaymentPage() {
           <div>
             <span className="eyebrow">Bestellung {session.orderNumber}</span>
             <h1>
-              {paid ? 'Zahlung erfolgreich bestätigt' : confirming ? 'Zahlung erkannt – Bestätigung läuft' : dead ? 'Zahlungssitzung abgelaufen' : 'Sende deine Krypto-Zahlung'}
+              {paid ? 'Zahlung erfolgreich bestätigt' : confirming ? 'Zahlung erkannt – Bestätigung läuft' : dead ? 'Zahlungssitzung abgelaufen' : isCard ? 'Bezahle deine Bestellung mit Kreditkarte' : 'Sende deine Krypto-Zahlung'}
             </h1>
             <p>
               {paid
                 ? 'Vielen Dank! Deine Bestellung ist bezahlt und wurde automatisch freigeschaltet.'
                 : confirming
-                  ? `Wir haben deine Transaktion erkannt. Nach ${session.confirmationsRequired} Bestätigungen wird deine Bestellung automatisch freigeschaltet.`
+                  ? isCard
+                    ? 'Deine Kreditkartenzahlung wird verarbeitet. Die Freischaltung erfolgt automatisch.'
+                    : `Wir haben deine Transaktion erkannt. Nach ${session.confirmationsRequired} Bestätigungen wird deine Bestellung automatisch freigeschaltet.`
                   : dead
                     ? 'Für diese Sitzung wurde keine rechtzeitige Zahlung bestätigt. Reservierter Bestand wurde freigegeben.'
-                    : `Sende exakt den angezeigten Betrag an die Zahlungsadresse. Die Sitzung ist noch ${formatCountdown(secondsLeft)} gültig.`}
+                    : isCard
+                      ? `Du wirst auf die sichere Kreditkarten-Zahlungsseite weitergeleitet. Die Sitzung ist noch ${formatCountdown(secondsLeft)} gültig.`
+                      : `Sende exakt den angezeigten Betrag an die Zahlungsadresse. Die Sitzung ist noch ${formatCountdown(secondsLeft)} gültig.`}
             </p>
           </div>
           <StatusPill label={statusMeta.label} tone={statusMeta.tone} />
@@ -311,12 +327,12 @@ export function PaymentPage() {
         <div className="payment-progress">
           <div className={cx('payment-progress__step', (awaiting || confirming || paid) && 'is-done', awaiting && 'is-current')}>
             <span>{paid || confirming ? <Check size={15} /> : '1'}</span>
-            <div><strong>Zahlung ausstehend</strong><small>Betrag an Adresse senden</small></div>
+            <div><strong>Zahlung ausstehend</strong><small>{isCard ? 'Kartendaten eingeben' : 'Betrag an Adresse senden'}</small></div>
           </div>
           <div className={cx('payment-progress__bar', (confirming || paid) && 'is-done')} />
           <div className={cx('payment-progress__step', (confirming || paid) && 'is-done', confirming && 'is-current')}>
             <span>{paid ? <Check size={15} /> : '2'}</span>
-            <div><strong>Bestätigung</strong><small>Netzwerk prüft Transaktion</small></div>
+            <div><strong>Bestätigung</strong><small>{isCard ? 'Bank prüft die Zahlung' : 'Netzwerk prüft Transaktion'}</small></div>
           </div>
           <div className={cx('payment-progress__bar', paid && 'is-done')} />
           <div className={cx('payment-progress__step', paid && 'is-done is-current')}>
@@ -410,11 +426,11 @@ export function PaymentPage() {
             <div className="receipt-grid">
               <div><span>Bestellnummer</span><strong>{session.orderNumber}</strong></div>
               <div><span>Bezahlt am</span><strong>{formatDate(session.paidAt)}</strong></div>
-              <div><span>Zahlungsart</span><strong>{session.currencyName} ({session.currency})</strong></div>
-              <div><span>Bezahlter Betrag</span><strong>{cryptoAmount(session.payAmount, session.currency)}</strong></div>
+              <div><span>Zahlungsart</span><strong>{isCard ? 'Kreditkarte (EUR)' : `${session.currencyName} (${session.currency})`}</strong></div>
+              <div><span>Bezahlter Betrag</span><strong>{isCard ? formatEUR(session.totalCents) : cryptoAmount(session.payAmount, session.currency)}</strong></div>
               <div><span>Rechnungsbetrag</span><strong>{formatEUR(session.totalCents)}</strong></div>
               <div><span>Status</span><strong>{statusMeta.label}</strong></div>
-              <div className="receipt-grid__wide"><span>Transaktions-Hash</span><strong className="mono">{session.txHash || (session.isDemo ? 'Demo-Simulation – kein On-Chain-Hash' : 'wird vom Anbieter übermittelt')}</strong></div>
+              <div className="receipt-grid__wide"><span>{isCard ? 'Zahlungsreferenz' : 'Transaktions-Hash'}</span><strong className="mono">{session.txHash || (session.isDemo ? 'Demo-Simulation – keine echte Zahlung' : 'wird vom Anbieter übermittelt')}</strong></div>
             </div>
           </div>
         ) : dead || status === 'partially_paid' ? (
@@ -439,14 +455,16 @@ export function PaymentPage() {
             <div className="payment-main">
               {session.isDemo && (
                 <Notice tone="info" title="Demo-Zahlungsmodus – keine echten Zahlungen">
-                  Diese Zahlungssitzung verwendet eine Demo-Adresse ohne echten Wallet-Zugriff. Klicke unten auf „Demo-Zahlung simulieren“, um den Zahlungseingang auszulösen. Danach werden Bestätigungen und die Freischaltung automatisch simuliert.
+                  {isCard
+                    ? 'Diese Kartenzahlung wird nur simuliert. Klicke unten auf „Kartenzahlung simulieren“, um den Zahlungseingang auszulösen. Danach wird die Bestellung automatisch freigeschaltet.'
+                    : 'Diese Zahlungssitzung verwendet eine Demo-Adresse ohne echten Wallet-Zugriff. Klicke unten auf „Demo-Zahlung simulieren“, um den Zahlungseingang auszulösen. Danach werden Bestätigungen und die Freischaltung automatisch simuliert.'}
                 </Notice>
               )}
 
               <div className="pay-panel">
                 <div className="pay-panel__head">
                   <div className="pay-coin">
-                    <CoinBadge code={session.currency} size="lg" />
+                    {isCard ? <span className="coin-option__icon"><CreditCard size={20} /></span> : <CoinBadge code={session.currency} size="lg" />}
                     <div>
                       <strong>{session.currencyName}</strong>
                       <small>{session.network}</small>
@@ -464,16 +482,37 @@ export function PaymentPage() {
                 {confirming ? (
                   <div className="confirming-box">
                     <div className="confirming-box__spinner"><span className="spin" /></div>
-                    <h3>Transaktion erkannt – Netzwerkbestätigung läuft</h3>
+                    <h3>{isCard ? 'Zahlung wird bestätigt' : 'Transaktion erkannt – Netzwerkbestätigung läuft'}</h3>
                     <p>
-                      {session.confirmations} von {session.confirmationsRequired} Bestätigungen eingegangen.
-                      {session.isDemo && settleLeft > 0 ? ` Automatische Freischaltung in ca. ${settleLeft} Sekunden.` : ' Die Freischaltung erfolgt automatisch, sobald genügend Bestätigungen vorliegen.'}
+                      {isCard ? 'Deine Kreditkartenzahlung wird verarbeitet.' : `${session.confirmations} von ${session.confirmationsRequired} Bestätigungen eingegangen.`}
+                      {session.isDemo && settleLeft > 0 ? ` Automatische Freischaltung in ca. ${settleLeft} Sekunden.` : ' Die Freischaltung erfolgt automatisch.'}
                     </p>
                     <div className="confirm-bar"><span style={{ width: `${confirmationsPct}%` }} /></div>
                     <div className="confirm-meta">
                       <span><ShieldCheck size={14} /> Du kannst dieses Fenster geöffnet lassen oder auf einem anderen Gerät weiterverfolgen.</span>
                     </div>
                   </div>
+                ) : isCard ? (
+                  <>
+                    <div className="pay-amount">
+                      <small>Zu zahlender Betrag</small>
+                      <div className="pay-amount__value">
+                        <strong>{formatEUR(session.totalCents)}</strong>
+                      </div>
+                      <span>Kreditkarte · Visa, Mastercard, American Express</span>
+                    </div>
+                    {session.checkoutUrl && (
+                      <div className="demo-zone">
+                        <div>
+                          <strong><CreditCard size={16} /> Kreditkarten-Zahlung</strong>
+                          <p>Gib deine Kartendaten auf der sicheren Zahlungsseite von Stripe ein. Danach kehrst du automatisch zu dieser Seite zurück.</p>
+                        </div>
+                        <a href={session.checkoutUrl} className="btn btn--primary btn--lg">
+                          Jetzt mit Kreditkarte bezahlen <ExternalLink size={16} />
+                        </a>
+                      </div>
+                    )}
+                  </>
                 ) : (
                   <>
                     <div className="pay-amount">
@@ -527,11 +566,11 @@ export function PaymentPage() {
                 {session.isDemo && awaiting && (
                   <div className="demo-zone">
                     <div>
-                      <strong><Zap size={16} /> Demo-Zahlung simulieren</strong>
-                      <p>Löst eine simulierte Blockchain-Transaktion aus. Nach {session.demoConfirmSeconds} Sekunden wird die Bestellung automatisch als bezahlt markiert – auf allen verbundenen Geräten.</p>
+                      <strong><Zap size={16} /> {isCard ? 'Demo-Kartenzahlung simulieren' : 'Demo-Zahlung simulieren'}</strong>
+                      <p>{isCard ? 'Löst eine simulierte Kreditkartenzahlung aus.' : 'Löst eine simulierte Blockchain-Transaktion aus.'} Nach {session.demoConfirmSeconds} Sekunden wird die Bestellung automatisch als bezahlt markiert – auf allen verbundenen Geräten.</p>
                     </div>
                     <button type="button" className="btn btn--primary btn--lg" onClick={handleDemoConfirm} disabled={simulating}>
-                      {simulating ? <><span className="spin" /> Wird ausgelöst …</> : <><Zap size={18} /> Demo-Zahlung simulieren</>}
+                      {simulating ? <><span className="spin" /> Wird ausgelöst …</> : <><Zap size={18} /> {isCard ? 'Kartenzahlung simulieren' : 'Demo-Zahlung simulieren'}</>}
                     </button>
                     {simError && <ErrorBox message={simError} />}
                   </div>
@@ -541,14 +580,25 @@ export function PaymentPage() {
               <div className="pay-steps-help">
                 <h3>So zahlst du sicher</h3>
                 <ol>
-                  <li><span>1</span><div><strong>Wallet öffnen</strong><small>Scanne den QR-Code mit deiner Wallet-App oder kopiere Adresse und Betrag.</small></div></li>
-                  <li><span>2</span><div><strong>Exakten Betrag senden</strong><small>Der Betrag ist für die Dauer der Sitzung fest reserviert – keine Kursänderung.</small></div></li>
-                  <li><span>3</span><div><strong>Automatisch freigeschaltet</strong><small>Nach Eingang der nötigen Bestätigungen werden Codes sofort freigeschaltet. Dieser Bildschirm aktualisiert sich automatisch.</small></div></li>
+                  {isCard ? (
+                    <>
+                      <li><span>1</span><div><strong>Kreditkartendaten eingeben</strong><small>Auf der sicheren Zahlungsseite von Stripe mit Visa, Mastercard oder American Express.</small></div></li>
+                      <li><span>2</span><div><strong>Zahlung bestätigen</strong><small>Je nach Bank wirst du eventuell zur Bestätigung in deine Banking-App weitergeleitet.</small></div></li>
+                      <li><span>3</span><div><strong>Automatisch freigeschaltet</strong><small>Sobald die Zahlung bestätigt ist, wird deine Bestellung freigeschaltet. Dieser Bildschirm aktualisiert sich automatisch.</small></div></li>
+                    </>
+                  ) : (
+                    <>
+                      <li><span>1</span><div><strong>Wallet öffnen</strong><small>Scanne den QR-Code mit deiner Wallet-App oder kopiere Adresse und Betrag.</small></div></li>
+                      <li><span>2</span><div><strong>Exakten Betrag senden</strong><small>Der Betrag ist für die Dauer der Sitzung fest reserviert – keine Kursänderung.</small></div></li>
+                      <li><span>3</span><div><strong>Automatisch freigeschaltet</strong><small>Nach Eingang der nötigen Bestätigungen werden Codes sofort freigeschaltet. Dieser Bildschirm aktualisiert sich automatisch.</small></div></li>
+                    </>
+                  )}
                 </ol>
               </div>
             </div>
 
             <aside className="payment-side">
+              {!isCard && (
               <div className="summary-card payment-mobile-card">
                 <div className="payment-mobile-card__head">
                   <span className="icon-badge"><Smartphone size={18} /></span>
@@ -572,6 +622,7 @@ export function PaymentPage() {
                   {wsState === 'online' ? 'Synchronisierung aktiv – Updates erscheinen auf allen Geräten.' : 'Synchronisierung wird hergestellt …'}
                 </div>
               </div>
+              )}
 
               <div className="summary-card">
                 <h3>Bestellübersicht</h3>

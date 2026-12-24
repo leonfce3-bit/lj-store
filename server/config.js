@@ -86,6 +86,11 @@ export const config = {
     apiBase: 'https://api.nowpayments.io/v1',
     usdtNetwork,
   },
+  stripe: {
+    secretKey: env.STRIPE_SECRET_KEY || '',
+    webhookSecret: env.STRIPE_WEBHOOK_SECRET || '',
+    apiBase: 'https://api.stripe.com/v1',
+  },
   smtp: env.SMTP_HOST
     ? {
         host: env.SMTP_HOST,

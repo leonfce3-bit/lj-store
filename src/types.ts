@@ -166,9 +166,10 @@ export interface PaymentSession {
   orderNumber: string;
   provider: string;
   isDemo: boolean;
+  method: 'card' | 'crypto';
   paymentMode: string;
   status: string;
-  currency: 'BTC' | 'LTC' | 'USDT';
+  currency: string;
   currencyName: string;
   network: string;
   networkShort: string;
@@ -187,6 +188,7 @@ export interface PaymentSession {
   paidAt: string | null;
   settleAt: string | null;
   txHash: string | null;
+  checkoutUrl: string | null;
   uri: string;
   items: {
     id: number;
