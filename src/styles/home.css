@@ -273,56 +273,6 @@
   backdrop-filter: blur(10px);
 }
 
-/* Trust strip */
-.trust-strip {
-  padding: 22px 0;
-  border-top: 1px solid var(--border);
-  border-bottom: 1px solid var(--border);
-  background: rgba(255, 255, 255, 0.018);
-}
-
-.trust-strip__grid {
-  display: grid;
-  grid-template-columns: repeat(4, minmax(0, 1fr));
-  gap: 18px;
-}
-
-.trust-item {
-  display: flex;
-  align-items: center;
-  gap: 12px;
-  min-width: 0;
-}
-
-.trust-item > span {
-  display: grid;
-  place-items: center;
-  width: 42px;
-  height: 42px;
-  flex-shrink: 0;
-  border-radius: 12px;
-  background: var(--accent-soft);
-  border: 1px solid rgba(96, 165, 250, 0.2);
-  color: var(--accent-3);
-}
-
-.trust-item strong {
-  display: block;
-  font-family: var(--font-display);
-  font-size: 13.5px;
-  font-weight: 600;
-  color: var(--text);
-  line-height: 1.3;
-}
-
-.trust-item small {
-  display: block;
-  margin-top: 2px;
-  font-size: 12px;
-  color: var(--muted);
-  line-height: 1.4;
-}
-
 /* Category cards */
 .category-grid {
   display: grid;
@@ -824,11 +774,6 @@
     max-width: 500px;
   }
 
-  .trust-strip__grid {
-    grid-template-columns: repeat(2, minmax(0, 1fr));
-    gap: 18px 20px;
-  }
-
   .category-grid {
     grid-template-columns: 1fr;
   }
@@ -928,33 +873,6 @@
   .hero-chip--two {
     right: -2%;
     bottom: 15%;
-  }
-
-  .trust-strip {
-    padding: 18px 0;
-  }
-
-  .trust-strip__grid {
-    gap: 14px 12px;
-  }
-
-  .trust-item {
-    align-items: flex-start;
-    gap: 10px;
-  }
-
-  .trust-item > span {
-    width: 36px;
-    height: 36px;
-    border-radius: 10px;
-  }
-
-  .trust-item strong {
-    font-size: 12.5px;
-  }
-
-  .trust-item small {
-    font-size: 11.5px;
   }
 
   .category-card,
