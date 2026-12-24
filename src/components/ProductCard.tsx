@@ -24,7 +24,7 @@ export function ProductCard({ product, index = 0 }: { product: Product; index?: 
       <Link to={`/product/${product.slug}`} className="product-card__media" aria-label={product.name}>
         <img src={product.image} alt={product.name} loading="lazy" />
         <div className="product-card__badges">
-          {product.badge && <ProductBadge tone={product.badge.includes('%') ? 'red' : 'blue'}>{product.badge}</ProductBadge>}
+          {product.badge && <ProductBadge tone={product.badge.includes('%') || /gebraucht/i.test(product.badge) ? 'red' : 'blue'}>{product.badge}</ProductBadge>}
           {discount && !product.badge?.includes('%') && <ProductBadge tone="red">-{discount} %</ProductBadge>}
         </div>
         <span className="product-card__type">{product.type === 'digital' ? 'Digital · Sofort' : 'Physical · Versand'}</span>

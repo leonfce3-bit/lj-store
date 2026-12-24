@@ -11,8 +11,6 @@ import {
   Minus,
   Package,
   Plus,
-  RotateCcw,
-  ShieldCheck,
   ShoppingBag,
   Truck,
   Zap,
@@ -136,7 +134,7 @@ export function ProductPage() {
             <div className="product-gallery__main">
               <img src={gallery[selectedImage] || product.image} alt={product.name} />
               <div className="product-gallery__badges">
-                {product.badge && <ProductBadge tone={product.badge.includes('%') ? 'red' : 'blue'}>{product.badge}</ProductBadge>}
+                {product.badge && <ProductBadge tone={product.badge.includes('%') || /gebraucht/i.test(product.badge) ? 'red' : 'blue'}>{product.badge}</ProductBadge>}
                 {discount && <ProductBadge tone="red">-{discount} %</ProductBadge>}
               </div>
             </div>
@@ -230,20 +228,6 @@ export function ProductPage() {
                 <div>
                   <strong>{isDigital ? 'Digitale Lieferung' : 'Versand mit Tracking'}</strong>
                   <small>{deliveryText}</small>
-                </div>
-              </div>
-              <div>
-                <ShieldCheck size={18} />
-                <div>
-                  <strong>{isDigital ? 'Offizieller Geschenk-/Lizenzcode' : 'Sicher verpackt'}</strong>
-                  <small>{isDigital ? 'Kein Account-Sharing, keine Zugangsdaten' : `Versandkosten ${formatEUR(config?.shippingCents ?? 495)} · frei ab ${formatEUR(config?.freeShippingThresholdCents ?? 5000)}`}</small>
-                </div>
-              </div>
-              <div>
-                <RotateCcw size={18} />
-                <div>
-                  <strong>14 Tage Widerrufsrecht</strong>
-                  <small>{isDigital ? 'Erlischt bei freigeschalteten Codes, siehe Hinweis unten' : 'Gesetzliches Widerrufsrecht für Verbraucher'}</small>
                 </div>
               </div>
             </div>
