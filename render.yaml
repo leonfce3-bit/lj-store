@@ -2,12 +2,17 @@ services:
   - type: web
     name: lj-store
     runtime: node
-    plan: starter
+    plan: 0.5c-512mb # entspricht Starter (0.5 CPU / 512 MB), nötig für Persistent Disk
     region: frankfurt
+    branch: main
     buildCommand: npm ci && npm run build
     startCommand: npm start
     healthCheckPath: /api/health
-    autoDeploy: true
+    autoDeployTrigger: commit
+    # Render legt 26einkauf.com + www.26einkauf.com (Weiterleitung auf Root) automatisch an
+    # und stellt TLS-Zertifikate aus, sobald die DNS-Einträge zeigen.
+    domains:
+      - 26einkauf.com
     envVars:
       - key: NODE_VERSION
         value: "24"
@@ -17,6 +22,8 @@ services:
         value: 0.0.0.0
       - key: DATA_DIR
         value: /data
+      - key: APP_URL
+        value: https://26einkauf.com
       - key: TRUST_PROXY
         value: "true"
       - key: COOKIE_SECURE
@@ -25,6 +32,8 @@ services:
         value: demo
       - key: DEV_MAIL_LINKS
         value: "true"
+      - key: ADMIN_EMAIL
+        value: admin@lj-store.de
       - key: ADMIN_PASSWORD
         generateValue: true
       # Kreditkarte (Stripe) – Werte im Render-Dashboard eintragen
