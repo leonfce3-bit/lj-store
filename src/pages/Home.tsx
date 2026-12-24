@@ -12,7 +12,6 @@ import {
   ShieldCheck,
   Smartphone,
   Sparkles,
-  Truck,
   Wallet,
   Zap,
 } from 'lucide-react';
@@ -136,7 +135,6 @@ export function HomePage() {
           <div className="trust-item"><span><Zap size={19} /></span><div><strong>Sofort-Lieferung</strong><small>Digitale Codes direkt nach Zahlungseingang</small></div></div>
           <div className="trust-item"><span><ShieldCheck size={19} /></span><div><strong>Sicherer Krypto-Checkout</strong><small>Eindeutige Adresse pro Bestellung</small></div></div>
           <div className="trust-item"><span><Smartphone size={19} /></span><div><strong>Cross-Device Payment</strong><small>Am PC starten, am Handy bezahlen</small></div></div>
-          <div className="trust-item"><span><Truck size={19} /></span><div><strong>Versand aus Deutschland</strong><small>Kostenlos ab {formatEUR(config?.freeShippingThresholdCents ?? 5000)}</small></div></div>
         </div>
       </section>
 
