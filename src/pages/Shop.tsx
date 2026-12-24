@@ -80,7 +80,7 @@ export function ShopPage() {
   };
 
   const activeCategory = categories.find((c) => c.slug === category);
-  const title = activeCategory ? activeCategory.name : type === 'digital' ? 'Digitale Produkte' : type === 'physical' ? 'Gaming Peripherals' : featured ? 'Empfohlene Produkte' : search ? `Suche: „${search}“` : 'Alle Produkte';
+  const title = activeCategory ? activeCategory.name : type === 'digital' ? 'Streaming-Dienste' : type === 'physical' ? 'Gaming Peripherals' : featured ? 'Empfohlene Produkte' : search ? `Suche: „${search}“` : 'Alle Produkte';
   const subtitle = activeCategory
     ? activeCategory.description
     : type === 'digital'
@@ -177,7 +177,7 @@ export function ShopPage() {
 
         <div className="shop-type-tabs">
           <button type="button" className={cx('type-tab', !type && 'is-active')} onClick={() => update({ type: null })}><LayoutGrid size={16} /> Alle</button>
-          <button type="button" className={cx('type-tab', type === 'digital' && 'is-active')} onClick={() => update({ type: 'digital' })}>Digitale Produkte</button>
+          <button type="button" className={cx('type-tab', type === 'digital' && 'is-active')} onClick={() => update({ type: 'digital' })}>Streaming-Dienste</button>
           <button type="button" className={cx('type-tab', type === 'physical' && 'is-active')} onClick={() => update({ type: 'physical' })}>Gaming Peripherals</button>
         </div>
 
