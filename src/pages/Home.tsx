@@ -3,14 +3,11 @@ import { Link } from 'react-router-dom';
 import {
   ArrowRight,
   ArrowUpRight,
-  BadgeCheck,
   ChevronRight,
   Clock,
-  QrCode,
   ShieldCheck,
   Smartphone,
   Sparkles,
-  Wallet,
   Zap,
 } from 'lucide-react';
 import { api } from '../lib/api';
@@ -181,43 +178,6 @@ export function HomePage() {
               ))}
             </div>
           )}
-        </div>
-      </section>
-
-      {/* How it works */}
-      <section className="section how-section">
-        <div className="container">
-          <SectionHeading
-            eyebrow="So funktioniert's"
-            title="Vom Warenkorb zum Code – in vier Schritten"
-            subtitle="Sicher, transparent und auf jedem Gerät – egal ob Desktop, Tablet oder Smartphone."
-          />
-          <div className="steps-grid">
-            <div className="step-card reveal">
-              <span className="step-card__num">01</span>
-              <div className="step-card__icon"><Sparkles size={22} /></div>
-              <h4>Produkt wählen</h4>
-              <p>Variante, Wert oder Ausführung auswählen und in den Warenkorb legen.</p>
-            </div>
-            <div className="step-card reveal" style={{ animationDelay: '80ms' }}>
-              <span className="step-card__num">02</span>
-              <div className="step-card__icon"><Wallet size={22} /></div>
-              <h4>Krypto auswählen</h4>
-              <p>BTC, LTC oder USDT wählen. Der aktuelle EUR-Kurs wird live umgerechnet.</p>
-            </div>
-            <div className="step-card reveal" style={{ animationDelay: '160ms' }}>
-              <span className="step-card__num">03</span>
-              <div className="step-card__icon"><QrCode size={22} /></div>
-              <h4>QR scannen & senden</h4>
-              <p>Adresse scannen oder am Smartphone öffnen – der Status synchronisiert sich in Echtzeit.</p>
-            </div>
-            <div className="step-card reveal" style={{ animationDelay: '240ms' }}>
-              <span className="step-card__num">04</span>
-              <div className="step-card__icon"><BadgeCheck size={22} /></div>
-              <h4>Code erhalten</h4>
-              <p>Nach Bestätigung werden Codes und Bestelldetails automatisch freigeschaltet.</p>
-            </div>
-          </div>
         </div>
       </section>
 
