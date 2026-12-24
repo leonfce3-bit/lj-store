@@ -47,7 +47,42 @@ const CATEGORIES = [
   },
 ];
 
-const PRODUCTS = [];
+const PRODUCTS = [
+  {
+    slug: 'apex-pro-mini',
+    name: 'Apex Pro Mini',
+    brand: 'SteelSeries',
+    category: 'gaming',
+    subcategory: 'gaming-keyboards',
+    type: 'physical',
+    shortDescription: 'Kompakte 60-%-Tastatur mit einstellbaren Hall-Effect-Switches – gebraucht, guter Zustand.',
+    description:
+      'Die Apex Pro Mini ist eine kompakte 60-%-Tastatur mit magnetischen Hall-Effect-Switches. Du stellst den Auslösepunkt jeder Taste selbst ein und nutzt Rapid Trigger für schnelle Reaktionen.\n\nDieses Exemplar ist gebraucht. Die Tastatur funktioniert vollständig und hat nur leichte Gebrauchsspuren. Lieferumfang: Tastatur und USB-C-Kabel.\n\nEs handelt sich um einen Einzelartikel. Der Bestand ist auf 1 Stück begrenzt.',
+    priceCents: 9000,
+    compareAtCents: null,
+    sku: 'LJ-KB-APEXMINI',
+    stock: 1,
+    image: '/images/products/keyboard-nebula.svg',
+    badge: 'Gebraucht',
+    rating: 4.8,
+    reviewCount: 0,
+    soldCount: 0,
+    featured: 1,
+    deliveryNote: 'Gebraucht · Lieferung in 1–3 Werktagen',
+    licenseNote: '',
+    specs: [
+      { label: 'Marke', value: 'SteelSeries' },
+      { label: 'Zustand', value: 'Gebraucht' },
+      { label: 'Layout', value: '60 % · DE ISO' },
+      { label: 'Schalter', value: 'OmniPoint 2.0, Hall-Effect' },
+      { label: 'Besonderheit', value: 'Rapid Trigger, einstellbarer Auslösepunkt' },
+      { label: 'Verbindung', value: 'USB-C' },
+      { label: 'Bestand', value: '1 Stück (Einzelartikel)' },
+    ],
+    variantLabel: '',
+    variants: [],
+  },
+];
 
 function galleryFor(image) {
   if (!image) return [];
