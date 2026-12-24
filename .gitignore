@@ -28,3 +28,5 @@ Thumbs.db
 # Lokale Server-Logs/Temp
 server.log
 server.pid
+.tools/
+.host/

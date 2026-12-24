@@ -28,6 +28,24 @@ npm start              # → http://localhost:3000
 - Der Server serviert im Produktionsmodus (`npm start`) das gebaute Frontend aus `dist/` inklusive SPA-Fallback für alle Routen.
 - `npm run dev` proxied `/api` und `/ws` von Vite an `http://localhost:3000`.
 
+### Öffentlich hosten
+
+**Sofort online (ohne Konto, Cloudflare Quick Tunnel):**
+
+```powershell
+npm run build
+npm run host
+```
+
+Startet den Shop im Produktionsmodus (`NODE_ENV=production`, `TRUST_PROXY=true`, `COOKIE_SECURE=true`, `DEV_MAIL_LINKS=true`, `APP_URL=<tunnel-url>`) und veröffentlicht ihn unter einer zufälligen `https://….trycloudflare.com`-Adresse. Die URL erscheint im Terminal und wird in `.host/public-url.txt` gespeichert; `cloudflared` lädt das Skript bei Bedarf automatisch nach `.tools/`. Die Verbindung bleibt nur bestehen, solange der Prozess läuft und der PC eingeschaltet ist – gedacht für Demo, Tests und Vorführungen, nicht für Dauerbetrieb.
+
+**Dauerhaft online (Render):**
+
+- `render.yaml` ist als Render-Blueprint vorbereitet: Web-Service im Starter-Plan, Region Frankfurt, Node 24, Build `npm ci && npm run build`, Start `npm start`, Healthcheck `/api/health`, persistente 1-GB-Disk unter `/data` (SQLite-Datenbank + Outbox).
+- Projekt in ein GitHub-Repository pushen und in Render unter „New → Blueprint“ mit diesem Repository verbinden – Service und Disk werden automatisch angelegt.
+- `ADMIN_PASSWORD` generiert Render automatisch. Secrets (`STRIPE_*`, `DISCORD_WEBHOOK_URL`) im Render-Dashboard eintragen; `.env` wird nicht eingecheckt.
+- Ohne SMTP bleibt `DEV_MAIL_LINKS=true`, damit Verifizierungs-/Reset-Links in der Oberfläche erscheinen (Demo). Für echte Zahlungen `PAYMENT_MODE=live` sowie NOWPayments-/Stripe-Zugangsdaten und `APP_URL` setzen.
+
 ### Demo-Zugänge
 
 | Rolle | E-Mail | Passwort |
@@ -152,7 +170,9 @@ Geschützter Bereich (nur Rolle `admin`), eigenständiges Layout mit Sidebar (mo
 ├─ public/images/           selbst erzeugte SVG-Produktbilder & Kategorie-Artworks
 ├─ scripts/
 │  ├─ generate-assets.mjs   erzeugt alle SVG-Artworks neu
+│  ├─ host-public.mjs       startet Server + Cloudflare-Quick-Tunnel (npm run host)
 │  └─ smoke-test.mjs        End-to-End-API-/WebSocket-Test
+├─ render.yaml              Render-Blueprint für dauerhaftes Hosting
 └─ data/                    SQLite-DB, Outbox (zur Laufzeit erzeugt, nicht eingecheckt)
 ```
 
